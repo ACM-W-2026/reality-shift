@@ -7,7 +7,7 @@ from app.main import create_app
 
 
 def test_health_without_database():
-    with TestClient(create_app(Settings(database_url=None))) as client:
+    with TestClient(create_app(Settings(_env_file=None, database_url=None))) as client:
         assert client.get("/health/live").json() == {"status": "ok"}
         response = client.get("/health/ready")
         assert response.status_code == 503
@@ -16,7 +16,9 @@ def test_health_without_database():
 
 def test_exact_origin_cors():
     origin = "http://127.0.0.1:5173"
-    with TestClient(create_app(Settings(cors_origins=[origin]))) as client:
+    with TestClient(
+        create_app(Settings(_env_file=None, cors_origins=[origin]))
+    ) as client:
         response = client.options(
             "/health/live",
             headers={
@@ -33,7 +35,9 @@ def test_exact_origin_cors():
 
 
 def test_development_sse():
-    with TestClient(create_app(Settings(app_env="development"))) as client:
+    with TestClient(
+        create_app(Settings(_env_file=None, app_env="development"))
+    ) as client:
         response = client.get("/dev/stream")
         assert response.headers["content-type"].startswith("text/event-stream")
         assert response.text.count("event: smoke\n") == 2
@@ -42,6 +46,7 @@ def test_development_sse():
 
 def test_production_disables_development_routes():
     settings = Settings(
+        _env_file=None,
         app_env="production",
         database_url="postgresql://user@localhost/database",
         cors_origins=["https://app.example.com"],
@@ -60,4 +65,4 @@ def test_production_disables_development_routes():
 )
 def test_invalid_origins(origin):
     with pytest.raises(ValidationError):
-        Settings(cors_origins=[origin])
+        Settings(_env_file=None, cors_origins=[origin])

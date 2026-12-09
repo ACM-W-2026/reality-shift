@@ -1,6 +1,6 @@
 # Reality Shift
 
-An investigative escape-room competition from the SSN ACM-W Student Chapter. The Phase 1 scaffold exposes health checks and a development connectivity screen. The planned gameplay API is available as a versioned contract.
+An investigative escape-room competition from the SSN ACM-W Student Chapter. The backend includes the core game engine and an explicitly synthetic rehearsal pack for both sets. See the [core engine handoff](docs/CORE_ENGINE.md) for provisioning, evaluator integration and private content.
 
 ## Local setup
 
@@ -35,6 +35,8 @@ curl -N http://127.0.0.1:8000/dev/stream
 ```
 
 ## Checks
+
+For PostgreSQL integration tests, set `TEST_DATABASE_URL` to a dedicated database whose name ends in `_test`. Use the environment or ignored `backend/.env.test`. Without it, only the database-independent tests run.
 
 ```sh
 (cd backend && .venv/bin/ruff check app migrations tests ../scripts)

@@ -58,6 +58,22 @@ def decide(body: game.DecisionRequest): ...
 def grant(asset_id: str): ...
 
 
+@router.get(
+    "/evidence/assets/{asset_id}/content/{capability}",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {
+                "application/octet-stream": {
+                    "schema": {"type": "string", "format": "binary"}
+                }
+            }
+        }
+    },
+)
+def deliver_asset(asset_id: str, capability: str): ...
+
+
 @router.get("/leaderboard", response_model=game.Leaderboard)
 def leaderboard(): ...
 
@@ -90,5 +106,19 @@ schema["components"]["securitySchemes"] = {
 schema["security"] = [{"Bearer": []}]
 for path in ("/api/v1/auth/team", "/api/v1/auth/organiser"):
     schema["paths"][path]["post"]["security"] = []
+for operations in schema["paths"].values():
+    if "post" in operations:
+        for status, description in (
+            ("408", "Request body timed out"),
+            ("413", "Request body is too large"),
+        ):
+            operations["post"]["responses"][status] = {
+                "description": description,
+                "content": {
+                    "application/json": {
+                        "schema": {"$ref": "#/components/schemas/ErrorResponse"}
+                    }
+                },
+            }
 destination = Path(__file__).resolve().parents[1] / "docs" / "openapi-v1.json"
 destination.write_text(json.dumps(schema, indent=2, sort_keys=True) + "\n")

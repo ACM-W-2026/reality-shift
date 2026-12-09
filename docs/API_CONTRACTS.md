@@ -1,8 +1,8 @@
 # API contracts
 
-[OpenAPI v1](openapi-v1.json) and [generated TypeScript](../frontend/src/types/api.generated.ts) describe the planned API. Use Pydantic models in `backend/app/schemas/game.py` as the source. Run `./scripts/contracts.sh` after shared changes. The running Phase 1 API exposes health and a development stream.
+[OpenAPI v1](openapi-v1.json) and [generated TypeScript](../frontend/src/types/api.generated.ts) describe the planned API. Use Pydantic models in `backend/app/schemas/game.py` as the source. Run `./scripts/contracts.sh` after shared changes. The core gameplay routes and authenticated streams run in FastAPI. The leaderboard and organiser operations routes are planned for the operations workstream.
 
-All game routes use `/api/v1`. Use opaque UUIDs, UTC ISO 8601 timestamps, JSON snake_case fields and bearer authorization. Missing and inaccessible private resources return a generic 404 where existence would leak information. Errors have shape `{"error":{"code":"...","message":"..."}}`. Clients branch on code. Use 401 for missing, expired or revoked sessions, 403 for role violations, 422 for invalid input, 409 for conflicts, 429 with Retry-After for throttles, and 503 for temporarily unavailable dependencies.
+All game routes use `/api/v1`. Use opaque UUIDs, UTC ISO 8601 timestamps, JSON snake_case fields and bearer authorization. Missing and inaccessible private resources return a generic 404 where existence would leak information. Errors have shape `{"error":{"code":"...","message":"..."}}`. Clients branch on code. Use 408 for request body timeouts, 413 for oversized request bodies, 401 for missing, expired or revoked sessions, 403 for role violations, 422 for invalid input, 409 for conflicts, 429 with Retry-After for throttles, and 503 for temporarily unavailable dependencies.
 
 | Route | Membership and semantics |
 | --- | --- |
@@ -15,11 +15,12 @@ All game routes use `/api/v1`. Use opaque UUIDs, UTC ISO 8601 timestamps, JSON s
 | POST /puzzles/{puzzle_id}/hints | Consume the next eligible hint and return its text and committed state. |
 | POST /puzzles/{puzzle_id}/assistance | Terminal recovery after eligibility checks. Return the progression briefing, score delta and committed state. |
 | POST /decisions | Commit a pending binary choice once. Return the new journal and next round state. |
-| GET /evidence/assets/{asset_id}/grant | Mint a short-lived capability for an already unlocked asset. Fetch that URL directly from the backend with the bound bearer. |
+| GET /evidence/assets/{asset_id}/grant | Mint a short-lived capability for an already unlocked asset. Resolve the returned relative URL against the backend origin and fetch it with the bound bearer. |
+| GET /evidence/assets/{asset_id}/content/{capability} | Deliver the asset with a current capability, matching bearer and earned gate. Use private no-store caching. |
 | GET /leaderboard | Team/organiser/projector according to policy. Hidden board has no rows. Visible rows contain team handles and ranking information. |
 | GET /organiser/state | Organiser-only view of current progression and event freeze. |
 | POST /organiser/actions | Role-checked, validated and audited command. Use action-specific parameters. |
-| GET /stream/{team,board,admin} | Fetch with Authorization header. LF-delimited `id:`, `event:` and `data:`; `event` equals envelope `kind`. Send `sync` on connect and periodically. |
+| GET /stream/{team,board,admin} | Fetch with Authorization header. LF-delimited `id:`, `event:` and `data:`; `event` equals envelope `kind`. Send `sync` on connect and periodically. `deadline_at` is the earliest running team deadline when available. |
 
 Sessions are short-lived, opaque and sent once, with only a token hash or trusted token identifier persisted. Use high-entropy team codes hashed at rest. On expiry or page reload, reauthenticate with the team code and fetch state. Preserve unfinished progress server-side. Team stream never emits other teams' state. Announcements use the stream to invalidate state and may add a public payload through a versioned contract amendment.
 

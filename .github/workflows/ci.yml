@@ -48,7 +48,12 @@ jobs:
           cp .env.example .env
           .venv/bin/ruff check app migrations tests ../scripts
           .venv/bin/ruff format --check app migrations tests ../scripts
-          .venv/bin/pytest
+          .venv/bin/python - <<'PYTHON'
+          import psycopg
+          with psycopg.connect("postgresql://reality:local-only@127.0.0.1:55432/postgres", autocommit=True) as db:
+              db.execute("CREATE DATABASE reality_test")
+          PYTHON
+          TEST_DATABASE_URL=postgresql://reality:local-only@127.0.0.1:55432/reality_test .venv/bin/pytest
           .venv/bin/alembic upgrade head
       - name: Check generated API
         run: |

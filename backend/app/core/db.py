@@ -15,6 +15,10 @@ def build_engine(settings: Settings):
     return create_engine(
         url,
         pool_pre_ping=True,
+        hide_parameters=True,
         pool_timeout=2,
-        connect_args={"connect_timeout": 2, "options": "-c statement_timeout=1500"},
+        connect_args={
+            "connect_timeout": 2,
+            "options": "-c timezone=UTC -c statement_timeout=1500 -c idle_in_transaction_session_timeout=5000",
+        },
     )

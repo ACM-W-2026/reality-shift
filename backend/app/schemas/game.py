@@ -21,7 +21,7 @@ PuzzleStatus = Literal[
     "locked", "available", "active", "exhausted", "solved", "assisted", "timed_out"
 ]
 Points = Annotated[int, Field(ge=0, le=100)]
-Revision = Annotated[int, Field(ge=0)]
+Revision = Annotated[int, Field(strict=True, ge=0)]
 DecisionChoice = Literal[
     "original", "divergent", "isolate", "retain", "source", "content"
 ]
@@ -76,6 +76,7 @@ class QuestionView(BaseModel):
     instructions: str
     payload: dict[str, JsonValue]
     timer: Timer | None
+    revealed_hints: list[str] = Field(default_factory=list)
 
 
 class Evidence(BaseModel):
@@ -176,6 +177,7 @@ class StreamEvent(BaseModel):
     ]
     server_time: AwareDatetime
     revision: Revision | None
+    deadline_at: AwareDatetime | None = None
 
 
 class OrganiserCommand(Mutation):
