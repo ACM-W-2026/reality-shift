@@ -224,6 +224,37 @@
         "title": "Evidence",
         "type": "object"
       },
+      "FinalReport": {
+        "properties": {
+          "accusation_outcome": {
+            "enum": [
+              "confirmed",
+              "incorrect",
+              "unrecorded"
+            ],
+            "title": "Accusation Outcome",
+            "type": "string"
+          },
+          "deep_dive_depth": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deep Dive Depth"
+          }
+        },
+        "required": [
+          "accusation_outcome",
+          "deep_dive_depth"
+        ],
+        "title": "FinalReport",
+        "type": "object"
+      },
       "JsonValue": {},
       "Leaderboard": {
         "properties": {
@@ -863,6 +894,16 @@
             },
             "title": "Evidence",
             "type": "array"
+          },
+          "final_report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FinalReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "pending_decision": {
             "anyOf": [

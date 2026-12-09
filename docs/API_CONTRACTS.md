@@ -1,6 +1,6 @@
 # API contracts
 
-[OpenAPI v1](openapi-v1.json) and [generated TypeScript](../frontend/src/types/api.generated.ts) describe the planned API. Use Pydantic models in `backend/app/schemas/game.py` as the source. Run `./scripts/contracts.sh` after shared changes. The core gameplay routes and authenticated streams run in FastAPI. The leaderboard and organiser operations routes are planned for the operations workstream.
+[OpenAPI v1](openapi-v1.json) and [generated TypeScript](../frontend/src/types/api.generated.ts) describe the implemented participant API and the planned operations routes. Use Pydantic models in `backend/app/schemas/game.py` as the source. Run `./scripts/contracts.sh` after shared changes. The core gameplay routes and authenticated streams run in FastAPI. The leaderboard and organiser operations routes are planned for the operations workstream.
 
 All game routes use `/api/v1`. Use opaque UUIDs, UTC ISO 8601 timestamps, JSON snake_case fields and bearer authorization. Missing and inaccessible private resources return a generic 404 where existence would leak information. Errors have shape `{"error":{"code":"...","message":"..."}}`. Clients branch on code. Use 408 for request body timeouts, 413 for oversized request bodies, 401 for missing, expired or revoked sessions, 403 for role violations, 422 for invalid input, 409 for conflicts, 429 with Retry-After for throttles, and 503 for temporarily unavailable dependencies.
 
@@ -42,3 +42,11 @@ Organiser actions also carry the audit reason. The command uses one team ID for 
 | `reset_team`, `pause_timer`, `resume_timer`, `freeze`, `unfreeze`, `revoke_session` | Empty object. |
 
 Define typed per-action models, one-time code delivery, CSV exports, filterable audit log and bounded progress queries when wiring the organiser service.
+
+## Participant integration
+
+- The snapshot's available progress item is the puzzle to start. Its question is present only after start. Already purchased hints are in `question.revealed_hints`.
+- Team stream reconnects resubscribe and fetch state. Revision and earliest deadline are synchronization signals. Render round and step clocks from the snapshot's absolute timestamps. The API authorizes every timed command.
+- Narrative presentation derives from the ordered, server-recorded choices. Use the latest applicable choice for the current round. Evaluators receive the complete history for a public projection.
+- An uncertain mutation retry sends the same UUID and revision when the command and answer are unchanged. A 409 refreshes state. A 408 can be retried and a 413 requires a smaller request.
+- The completed snapshot adds an authorized `final_report` with the accusation outcome and nullable Deep Dive depth. Score, evidence and decisions come from the snapshot.

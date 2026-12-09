@@ -71,6 +71,14 @@ jobs:
           test -z "$(find dist -name '*.map' -print)"
       - name: Verify live connectivity in Chromium
         working-directory: frontend
+        env:
+          EVENT_SLUG: ci-rehearsal
+          ENABLE_SYNTHETIC: 'true'
+          REHEARSAL_TEAM_FILE: ${{ github.workspace }}/backend/private/ci-team.json
         run: |
+          (cd ../backend
+           mkdir -m 700 -p private
+           .venv/bin/python -m app.engine.provision start
+           .venv/bin/python -m app.engine.provision team --name 'CI Rehearsal' --set A --out "$REHEARSAL_TEAM_FILE")
           npx playwright install --with-deps chromium
           npm run test:e2e

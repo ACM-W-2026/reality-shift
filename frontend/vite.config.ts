@@ -27,7 +27,7 @@ export default defineConfig(({ command, mode }) => {
             tag: 'meta',
             attrs: {
               'http-equiv': 'Content-Security-Policy',
-              content: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'${origin ? ` ${origin}` : ''}; font-src 'self'; connect-src 'self'${origin ? ` ${origin}` : ''}; base-uri 'none'; form-action 'none'`,
+              content: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:${origin ? ` ${origin}` : ''}; font-src 'self'; connect-src 'self'${origin ? ` ${origin}` : ''}; base-uri 'none'; form-action 'none'`,
             },
             injectTo: 'head-prepend',
           }]

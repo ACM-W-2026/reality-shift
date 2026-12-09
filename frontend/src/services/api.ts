@@ -2,8 +2,8 @@ const origin = import.meta.env.VITE_API_ORIGIN ??
   (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '')
 
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly code: string) {
-    super(code)
+  constructor(readonly status: number, readonly code: string, message = code) {
+    super(message)
   }
 }
 

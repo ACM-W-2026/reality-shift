@@ -1,38 +1,57 @@
-import type { QueryClient } from '@tanstack/react-query'
 import { apiFetch } from '../../services/api'
 import { readSse } from '../../services/sse'
 import type { components } from '../../types/api.generated'
 
 type StreamEvent = components['schemas']['StreamEvent']
-type TeamState = components['schemas']['TeamState']
-export function subscribeTeam(token: string, client: QueryClient, onStatus: (s: string) => void, onRevoked: () => void, onClock: (time: string) => void) {
+
+function pause(ms: number, signal: AbortSignal) {
+  return new Promise<void>(resolve => {
+    if (signal.aborted) return resolve()
+    function finish() {
+      window.clearTimeout(id)
+      signal.removeEventListener('abort', finish)
+      resolve()
+    }
+    const id = window.setTimeout(finish, ms)
+    signal.addEventListener('abort', finish, { once: true })
+  })
+}
+
+export function subscribeTeam(token: string, callbacks: {
+  status: (status: string) => void
+  connected: () => void
+  revoked: () => void
+  event: (event: StreamEvent) => void
+}) {
   const controller = new AbortController()
-  const run = async () => {
+  const { signal } = controller
+  async function run() {
     let delay = 500
-    while (!controller.signal.aborted) {
+    while (!signal.aborted) {
+      let retryAfter = 0
       try {
-        onStatus('Connecting')
-        const response = await apiFetch('/api/v1/stream/team', { signal: controller.signal, headers: { Accept: 'text/event-stream' } }, token)
-        if (response.status === 401 || response.status === 403) { onRevoked(); return }
+        const response = await apiFetch('/api/v1/stream/team', { signal, headers: { Accept: 'text/event-stream' } }, token)
+        if (signal.aborted) return
+        if (response.status === 401 || response.status === 403) { callbacks.revoked(); return }
         if (!response.ok) {
-          const retry = Number(response.headers.get('Retry-After'))
-          if (Number.isFinite(retry) && retry > 0) delay = Math.min(retry * 1000, 30000)
+          retryAfter = Number(response.headers.get('Retry-After')) * 1000 || 0
           throw new Error('Stream unavailable')
         }
-        onStatus('Connected')
-        delay = 500
-        // Subscribe first; an event arriving during the snapshot fetch causes another invalidation.
-        void client.invalidateQueries({ queryKey: ['team-state'] })
+        callbacks.status('Connected')
+        callbacks.connected()
         for await (const message of readSse(response)) {
+          if (signal.aborted) return
           const event = JSON.parse(message.data) as StreamEvent
-          if (event.kind === 'session_revoked') { onRevoked(); return }
-          if (event.server_time) onClock(event.server_time)
-          const state = client.getQueryData<TeamState>(['team-state'])
-          if (event.revision !== null && (!state || event.revision > state.revision)) void client.invalidateQueries({ queryKey: ['team-state'] })
+          if (event.kind === 'session_revoked') { callbacks.revoked(); return }
+          callbacks.event(event)
+          delay = 500
         }
-      } catch { if (controller.signal.aborted) return }
-      onStatus('Reconnecting')
-      await new Promise<void>(resolve => { const id = window.setTimeout(resolve, delay * (0.8 + Math.random() * 0.4)); controller.signal.addEventListener('abort', () => { clearTimeout(id); resolve() }, { once: true }) })
+      } catch {
+        if (signal.aborted) return
+      }
+      if (signal.aborted) return
+      callbacks.status('Reconnecting')
+      await pause(Math.max(retryAfter, delay * (0.8 + Math.random() * 0.4)), signal)
       delay = Math.min(delay * 2, 30000)
     }
   }

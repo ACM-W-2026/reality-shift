@@ -356,6 +356,16 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** FinalReport */
+        FinalReport: {
+            /**
+             * Accusation Outcome
+             * @enum {string}
+             */
+            accusation_outcome: "confirmed" | "incorrect" | "unrecorded";
+            /** Deep Dive Depth */
+            deep_dive_depth: number | null;
+        };
         JsonValue: unknown;
         /** Leaderboard */
         Leaderboard: {
@@ -608,6 +618,7 @@ export interface components {
             display_name: string;
             /** Evidence */
             evidence: components["schemas"]["Evidence"][];
+            final_report?: components["schemas"]["FinalReport"] | null;
             pending_decision: components["schemas"]["DecisionMenu"] | null;
             /**
              * Phase

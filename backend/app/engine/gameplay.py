@@ -102,6 +102,20 @@ class Investigation:
             < len(self.policy.puzzles[row.puzzle_id].hint_costs)
         )
 
+    def final_report(self):
+        seal = self.progress["evidence-seal"].step_state.get("accusation_correct")
+        depth = self.progress["deep-dive"].step_state.get("depth")
+        return game.FinalReport(
+            accusation_outcome=(
+                "confirmed"
+                if seal is True
+                else "incorrect"
+                if seal is False
+                else "unrecorded"
+            ),
+            deep_dive_depth=depth if type(depth) is int and depth >= 0 else None,
+        )
+
     def snapshot(self):
         team = self.team
         completed = team.completed_at is not None
@@ -149,6 +163,7 @@ class Investigation:
             round_id=None if completed else self.round_id,
             round_timer=None if completed else self.timer(team.round_deadline),
             question=question,
+            final_report=self.final_report() if completed else None,
             pending_decision=menu,
             progress=[self.public_progress(self.progress[p]) for p in PUZZLES],
             evidence=[

@@ -27,7 +27,11 @@ class SyntheticEvaluator:
     def project(self, context: Context, step_id: str):
         return Projection(
             "Enter the sum of the two operands.",
-            {"operands": context.public["operands"], "history": list(context.history)},
+            {
+                "operands": context.public["operands"],
+                "history": list(context.history),
+                "rehearsal": True,
+            },
         )
 
     def answer_model(self, step_id: str):
@@ -39,11 +43,16 @@ class SyntheticEvaluator:
         first = cap // 2
         components = {"method": first}
         if answer.answer == target:
+            report_state = {
+                "deep-dive": {"depth": 12},
+                "evidence-seal": {"accusation_correct": True},
+            }.get(context.puzzle_id)
             return Evaluation(
                 "pass",
                 {"message": "Accepted"},
                 components | {"result": cap - first},
                 solved=True,
+                state=report_state,
             )
         if abs(answer.answer - target) == 1:
             return Evaluation("partial", {"message": "Partial credit"}, components)

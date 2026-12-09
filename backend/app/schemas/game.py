@@ -104,6 +104,11 @@ class Score(BaseModel):
     total: Points
 
 
+class FinalReport(BaseModel):
+    accusation_outcome: Literal["confirmed", "incorrect", "unrecorded"]
+    deep_dive_depth: Annotated[int, Field(strict=True, ge=0)] | None
+
+
 class TeamState(BaseModel):
     team_id: UUID
     display_name: str
@@ -118,6 +123,7 @@ class TeamState(BaseModel):
     evidence: list[Evidence]
     decisions: list[Decision]
     score: Score
+    final_report: FinalReport | None = None
 
 
 class Submission(Mutation):
