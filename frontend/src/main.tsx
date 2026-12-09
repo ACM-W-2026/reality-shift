@@ -9,6 +9,7 @@ import './components/cinematic/rounds.css'
 import './components/cinematic/final-layout.css'
 import './components/cinematic/finish.css'
 import './components/cinematic/comic.css'
+import './components/cinematic/hero.css'
 import Experience from './app/Experience'
 
 const Admin = lazy(() => import('./features/admin/Admin'))
