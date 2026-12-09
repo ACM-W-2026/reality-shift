@@ -1,0 +1,7 @@
+export const rounds = [
+ {id:'r1',name:'Fractured Timeline',tag:'Temporal authority',transmission:'THE TIMELINE HAS FRACTURED.',intro:'Conflicting temporal records threaten the investigation. Recover the access code and reconstruct the event dependencies.',minutes:11,puzzles:[['wordle','Codeword',16],['topological-sort','Timeline reconstruction',10]]},
+ {id:'r2',name:'Corrupted Archive',tag:'Stark archive',transmission:'THE ARCHIVE HAS BEEN CORRUPTED.',intro:'Critical records have been altered. Identify hidden connections and trace inconsistencies in the archive.',minutes:11,puzzles:[['connections','Connections',16],['metadata-trail','Metadata trail',6]]},
+ {id:'r3',name:'Deception Protocol',tag:'Mirror dimension',transmission:'REALITY CAN NO LONGER BE TRUSTED.',intro:'Recovered imagery contains conflicting evidence. Investigate its provenance and expose manipulation.',minutes:13,puzzles:[['deep-dive','Deep Dive',18],['image-forensics','Image forensics',14]]},
+ {id:'r4',name:'System Restoration',tag:'Latverian fortress',transmission:'THE SYSTEM IS ON THE VERGE OF COLLAPSE.',intro:'Reconstruct the compromised network, trace the breach and assemble the evidence to restore PROJECT MIRROR.',minutes:12,puzzles:[['access-network','Access network',3],['dijkstra','Shortest path',11],['evidence-seal','Evidence seal',6]]},
+] as const
+export const decisions={original:'Preserve original timeline',divergent:'Preserve divergent timeline',isolate:'Isolate anomalous records',retain:'Retain complete archive',source:'Verify source',content:'Verify content'} as const
