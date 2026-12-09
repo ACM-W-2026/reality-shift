@@ -1,0 +1,5 @@
+{
+  "description": "Synthetic contract example outside the production puzzle catalog",
+  "public_view": {"instructions": "Enter the sum of 2 and 3.", "payload": {"operands": [2, 3]}},
+  "private_evaluation": {"answer": 5}
+}

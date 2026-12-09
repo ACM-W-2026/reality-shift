@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: reality-shift-api
+    runtime: python
+    branch: main
+    plan: free
+    autoDeployTrigger: "off"
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port "$PORT" --no-access-log
+    healthCheckPath: /health/ready
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: "3.13.11"
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

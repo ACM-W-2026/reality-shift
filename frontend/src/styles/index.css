@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  background-color: #121419;
+  color: #edf0f4;
+  font-family: system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid #a9d4ff;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+  }
+}
