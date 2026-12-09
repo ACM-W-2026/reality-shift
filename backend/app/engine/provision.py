@@ -52,6 +52,8 @@ def provision_team(db, event, display_name, set_id):
     if set_id not in {"A", "B"} or not 1 <= len(display_name.strip()) <= 100:
         raise ValueError("Invalid team definition")
     code = secrets.token_urlsafe(32)
+    while code.startswith("-"):
+        code = secrets.token_urlsafe(32)
     team = Team(
         event_id=event.id,
         display_name=display_name.strip(),

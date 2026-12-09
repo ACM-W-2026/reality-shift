@@ -4,6 +4,7 @@ from typing import Literal, Protocol
 from pydantic import BaseModel, JsonValue
 
 from app.schemas.game import DecisionChoice, PuzzleId
+from app.schemas.operations import Tier
 
 JSONObject = dict[str, JsonValue]
 
@@ -34,6 +35,14 @@ class Projection:
 
 
 @dataclass(frozen=True)
+class ReviewReferral:
+    """Server-defined alternative credit for one unlisted Deep Dive response."""
+
+    component_id: str
+    tiers: dict[str, Tier]
+
+
+@dataclass(frozen=True)
 class Evaluation:
     verdict: Literal["pass", "fail", "partial"]
     feedback: JSONObject = field(default_factory=dict)
@@ -42,6 +51,7 @@ class Evaluation:
     next_step: Step | None = None
     evidence_ids: tuple[str, ...] = ()
     state: JSONObject | None = None
+    review: ReviewReferral | None = None
 
 
 class Evaluator(Protocol):

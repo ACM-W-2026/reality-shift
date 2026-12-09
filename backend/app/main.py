@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections import deque
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -9,7 +10,7 @@ from sqlalchemy.exc import DBAPIError, TimeoutError
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException
 
-from app.api import auth, evidence, game
+from app.api import auth, evidence, game, leaderboard, organiser
 from app.api.foundation import dev_router, router
 from app.core.db import build_engine
 from app.core.settings import Settings
@@ -20,6 +21,7 @@ from app.engine.http import BodyLimit
 from app.schemas.common import error_response
 from app.services.content import load_pack
 from app.services.limits import RateLimits
+from app.services.sessions import now_utc
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +63,7 @@ def create_app(settings: Settings | None = None):
         api.state.engine = engine
         api.state.settings = settings
         api.state.limits = RateLimits()
+        api.state.operation_errors = deque(maxlen=40)
         api.state.broadcast = Broadcast(asyncio.get_running_loop(), settings)
         try:
             api.state.pack = (
@@ -89,7 +92,15 @@ def create_app(settings: Settings | None = None):
         redoc_url=None if production else "/redoc",
         openapi_url=None if production else "/openapi.json",
     )
-    for routes in (router, auth.router, game.router, evidence.router, streams.router):
+    for routes in (
+        router,
+        auth.router,
+        game.router,
+        evidence.router,
+        streams.router,
+        organiser.router,
+        leaderboard.router,
+    ):
         api.include_router(routes)
     if settings.app_env == "development":
         api.include_router(dev_router)
@@ -119,6 +130,7 @@ def create_app(settings: Settings | None = None):
     @api.exception_handler(TimeoutError)
     async def database_error(_request, exc):
         logger.error("Database operation failed (%s)", type(exc).__name__)
+        api.state.operation_errors.append(("database_unavailable", now_utc()))
         return error_response(503, "database_unavailable", "Database is unavailable.")
 
     class SafeErrors:
@@ -142,6 +154,7 @@ def create_app(settings: Settings | None = None):
                 await self.app(scope, receive, track)
             except Exception as exc:  # noqa: BLE001 - suppress credentials and private data
                 logger.error("Unhandled request failure (%s)", type(exc).__name__)
+                api.state.operation_errors.append(("internal_error", now_utc()))
                 if started:
                     await send({"type": "http.response.body", "body": b""})
                 else:

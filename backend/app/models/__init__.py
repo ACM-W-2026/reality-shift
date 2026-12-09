@@ -41,6 +41,9 @@ class Event(Base):
     synthetic: Mapped[bool]
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     submissions_frozen: Mapped[bool] = mapped_column(default=False)
+    organiser_revision: Mapped[int] = mapped_column(server_default=text("0"))
+    board_visibility: Mapped[str | None] = mapped_column(String(12))
+    finalized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Team(Base):
@@ -62,6 +65,8 @@ class Team(Base):
     round_deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    paused_remaining_ms: Mapped[int | None]
+    paused_step_ms: Mapped[int | None]
 
 
 class Organiser(Base):
@@ -90,11 +95,24 @@ class BearerSession(Base):
         CheckConstraint(
             "(team_id is null) <> (organiser_id is null)", name="session_one_actor"
         ),
+        CheckConstraint(
+            "not board_only or team_id is not null", name="board_session_team"
+        ),
+        Index(
+            "one_live_board_session",
+            "team_id",
+            unique=True,
+            postgresql_where=text(
+                "revoked_at IS NULL AND team_id IS NOT NULL AND board_only"
+            ),
+        ),
         Index(
             "one_live_team_session",
             "team_id",
             unique=True,
-            postgresql_where=text("revoked_at IS NULL AND team_id IS NOT NULL"),
+            postgresql_where=text(
+                "revoked_at IS NULL AND team_id IS NOT NULL AND NOT board_only"
+            ),
         ),
         Index(
             "one_live_organiser_session",
@@ -109,6 +127,7 @@ class BearerSession(Base):
     team_id: Mapped[UUID | None]
     organiser_id: Mapped[UUID | None]
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    board_only: Mapped[bool] = mapped_column(server_default=text("false"))
     generation: Mapped[int]
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -278,3 +297,38 @@ class AuditEvent(Base):
     kind: Mapped[str] = mapped_column(String(48))
     details: Mapped[dict] = mapped_column(JSONB, default=dict)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class OrganiserRequest(Base):
+    __tablename__ = "organiser_requests"
+
+    event_id: Mapped[UUID] = mapped_column(ForeignKey("events.id"), primary_key=True)
+    actor_id: Mapped[UUID] = mapped_column(primary_key=True)
+    request_id: Mapped[UUID] = mapped_column(primary_key=True)
+    digest: Mapped[str] = mapped_column(String(64))
+    result: Mapped[dict] = mapped_column(JSONB)
+
+
+class DeepDiveReview(Base):
+    __tablename__ = "deep_dive_reviews"
+    __table_args__ = (
+        ForeignKeyConstraint(["event_id", "team_id"], ["teams.event_id", "teams.id"]),
+        Index("deep_dive_review_queue", "event_id", "status"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    event_id: Mapped[UUID]
+    team_id: Mapped[UUID]
+    step_id: Mapped[str] = mapped_column(String(100))
+    component_id: Mapped[str] = mapped_column(String(80))
+    answer: Mapped[dict] = mapped_column(JSONB)
+    question: Mapped[dict] = mapped_column(JSONB)
+    tiers: Mapped[dict] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(String(12), default="pending")
+    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reviewer_id: Mapped[UUID | None]
+    selected_tier: Mapped[str | None] = mapped_column(String(48))
+    points_delta: Mapped[int] = mapped_column(default=0)
+    depth_delta: Mapped[int] = mapped_column(default=0)
+    current_run: Mapped[bool] = mapped_column(default=True)

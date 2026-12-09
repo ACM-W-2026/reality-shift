@@ -12,9 +12,9 @@ from starlette.responses import StreamingResponse
 
 from app.api.game import Bearer, team_snapshot
 from app.engine.errors import GameError, forbidden
-from app.models import PolicyVersion
 from app.schemas.game import StreamEvent
 from app.services.limits import client_ip, limit
+from app.services.rankings import board_allowed, visibility
 from app.services.sessions import current_event, identity, now_utc, open_db
 
 router = APIRouter(prefix="/api/v1/stream", tags=["streams"])
@@ -63,18 +63,23 @@ def authorize(request, bearer, audience):
             raise forbidden()
         if audience == "admin" and active.role != "organiser":
             raise forbidden()
-        if audience == "board" and active.role != "organiser":
-            policy = db.get(PolicyVersion, (event.id, event.policy_version)).definition
-            visibility = policy["leaderboard_visibility"]
-            if visibility != "visible":
-                raise forbidden()
-        return active, active.actor.id if audience == "team" else None
+        if audience == "board" and not board_allowed(
+            active.role,
+            visibility(db, event),
+            event.finalized_at is not None,
+        ):
+            raise forbidden()
+        return (
+            active,
+            active.actor.id if audience == "team" else None,
+            event.organiser_revision,
+        )
 
 
 def sync_state(request, bearer, audience):
     if audience != "team":
-        authorize(request, bearer, audience)
-        return None, None
+        _, _, revision = authorize(request, bearer, audience)
+        return revision, None
     _, state = team_snapshot(request, bearer)
     running = (
         timer.deadline_at
@@ -125,7 +130,11 @@ async def stream_frames(request, bearer, sub, revision, deadline, expires_at):
             else:
                 if sub.revoked:
                     break
-                if audience != "team" or notice.revision > revision:
+                if audience != "team":
+                    # Non-team notices invalidate snapshots; team revisions are
+                    # never reused as cross-team cursor values.
+                    yield frame(audience, changed[audience], None, None)
+                elif notice.revision > revision:
                     revision, deadline = notice.revision, notice.deadline_at
                     yield frame(audience, changed[audience], revision, deadline)
                 continue
@@ -155,7 +164,7 @@ async def stream_frames(request, bearer, sub, revision, deadline, expires_at):
 async def stream(audience: Audience, request: Request, bearer: Bearer):
     ip = client_ip(request)
     limit(request, "stream_ip", ip, 300, 300)
-    active, team_id = await run_in_threadpool(authorize, request, bearer, audience)
+    active, team_id, _ = await run_in_threadpool(authorize, request, bearer, audience)
     hub = request.app.state.broadcast
     sub = hub.subscribe(active.event_id, audience, team_id, active.id, ip)
     try:

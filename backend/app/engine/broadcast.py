@@ -67,6 +67,13 @@ class Broadcast:
         self.total += 1
         return sub
 
+    def team_connected(self, event_id, team_id):
+        # Called on the same event loop as subscribe and release.
+        return any(
+            not sub.revoked
+            for sub in self.channels.get((event_id, "team", team_id), ())
+        )
+
     def release(self, sub):
         for index, key in (
             (self.channels, sub.channel),

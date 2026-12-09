@@ -71,3 +71,4 @@ Configure Vercel with root directory `frontend`, Node 24, and an HTTPS `VITE_API
 - [API contracts](docs/API_CONTRACTS.md)
 - [Puzzle lifecycle](docs/PUZZLE_CONTRACT.md)
 - [Workstream ownership and integration](docs/WORKSTREAMS.md)
+- [Organiser console and leaderboard rehearsal](docs/OPERATIONS.md)

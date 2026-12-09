@@ -1,13 +1,13 @@
 # API contracts
 
-[OpenAPI v1](openapi-v1.json) and [generated TypeScript](../frontend/src/types/api.generated.ts) describe the implemented participant API and the planned operations routes. Use Pydantic models in `backend/app/schemas/game.py` as the source. Run `./scripts/contracts.sh` after shared changes. The core gameplay routes and authenticated streams run in FastAPI. The leaderboard and organiser operations routes are planned for the operations workstream.
+[OpenAPI v1](openapi-v1.json) and [generated TypeScript](../frontend/src/types/api.generated.ts) describe the FastAPI API. Wire models live in `backend/app/schemas/game.py` and `backend/app/schemas/operations.py`. Run `./scripts/contracts.sh` after contract changes.
 
 All game routes use `/api/v1`. Use opaque UUIDs, UTC ISO 8601 timestamps, JSON snake_case fields and bearer authorization. Missing and inaccessible private resources return a generic 404 where existence would leak information. Errors have shape `{"error":{"code":"...","message":"..."}}`. Clients branch on code. Use 408 for request body timeouts, 413 for oversized request bodies, 401 for missing, expired or revoked sessions, 403 for role violations, 422 for invalid input, 409 for conflicts, 429 with Retry-After for throttles, and 503 for temporarily unavailable dependencies.
 
 | Route | Membership and semantics |
 | --- | --- |
-| POST /auth/team | Redeem organiser-issued random code. Team and set come from the credential. Atomically revoke the prior session for this team. |
-| POST /auth/organiser | Separate organiser credentials and rate limits. Provision projector bearer credentials through the organiser workflow before enabling a restricted board. |
+| POST /auth/team | Redeem an organiser-issued random code. Default login replaces the gameplay session. Pass `board_only: true` to open a separate read-only board session for the same team. |
+| POST /auth/organiser | Separate organiser credentials and rate limits. The existing provision CLI supports organiser and projector roles. |
 | DELETE /auth/session | Revoke the current bearer and its streams. Return 204. |
 | GET /state | Team revision, round, timer, active public question, allowed decisions, per-puzzle progress, score and journal. Resolve expired progress server-side. |
 | POST /puzzles/{puzzle_id}/start | Start only the current available puzzle, setting its timer atomically. |
@@ -17,9 +17,11 @@ All game routes use `/api/v1`. Use opaque UUIDs, UTC ISO 8601 timestamps, JSON s
 | POST /decisions | Commit a pending binary choice once. Return the new journal and next round state. |
 | GET /evidence/assets/{asset_id}/grant | Mint a short-lived capability for an already unlocked asset. Resolve the returned relative URL against the backend origin and fetch it with the bound bearer. |
 | GET /evidence/assets/{asset_id}/content/{capability} | Deliver the asset with a current capability, matching bearer and earned gate. Use private no-store caching. |
-| GET /leaderboard | Team/organiser/projector according to policy. Hidden board has no rows. Visible rows contain team handles and ranking information. |
-| GET /organiser/state | Organiser-only view of current progression and event freeze. |
-| POST /organiser/actions | Role-checked, validated and audited command. Use action-specific parameters. |
+| GET /leaderboard | Team, board-only team, organiser or projector. Non-organisers get an empty snapshot with `accessible: false` when visibility excludes them. |
+| GET /organiser/state | Organiser-only snapshot of event controls, policy, roster, progress, sessions and bounded activity. |
+| POST /organiser/actions | Organiser-only audited command. The initial creation response includes team credentials. |
+| GET /organiser/reviews | Organiser-only queue and history. Pass `status` and `offset` for pages of up to 50 entries. Defaults to pending. |
+| GET /organiser/results.csv | Organiser-only CSV, available after finalization. |
 | GET /stream/{team,board,admin} | Fetch with Authorization header. LF-delimited `id:`, `event:` and `data:`; `event` equals envelope `kind`. Send `sync` on connect and periodically. `deadline_at` is the earliest running team deadline when available. |
 
 Sessions are short-lived, opaque and sent once, with only a token hash or trusted token identifier persisted. Use high-entropy team codes hashed at rest. On expiry or page reload, reauthenticate with the team code and fetch state. Preserve unfinished progress server-side. Team stream never emits other teams' state. Announcements use the stream to invalidate state and may add a public payload through a versioned contract amendment.
@@ -31,17 +33,21 @@ Sessions are short-lived, opaque and sent once, with only a token hash or truste
 - Persist attempt, score, gate changes, journal entries, idempotency record and durable event together. Unique constraints prevent duplicate terminal awards, per-step answers and choices. Commit before returning or publishing invalidation. A rollback consumes no attempts or points. Run timeout transitions through the same locked command path, letting only one terminal transition win.
 - Use one server clock decision under lock for submissions and deadline races. Missing the deadline reconciles state as configured and generally responds with `409 deadline_expired` so the client refetches. Timers may pause or resume only through authorised commands. Store a paused remainder and derive a new absolute deadline on resume.
 
-Organiser actions also carry the audit reason. The command uses one team ID for `reassign_set`, `reset_team`, `unlock_round`, timer commands and `revoke_session`. Event freeze commands require no team ID.
+Organiser commands require a nonblank `reason`, `confirmed: true`, a UUID `request_id` and the current organiser `expected_revision`. Team commands also require `team_id` and `expected_team_revision`. A matching replay returns its original audit ID and revision. For `create_teams`, replays report `delivery_already_consumed: true` without returning codes. The console exports plaintext credentials from the initial in-memory response.
 
 | Action | Parameters |
 | --- | --- |
-| `create_teams` | `teams` list of `{display_name, set_id}` entries, with set A or B. Deliver codes separately in a one-time organiser response defined by the operations owner. |
-| `reassign_set` | `set_id` A or B. Reject after play begins until a reset has been approved. |
-| `unlock_round` | `round_id`. Release any minimum evidence required by that round through the audited recovery path. |
-| `extend_timer` | Positive integer `extension_seconds`. |
-| `reset_team`, `pause_timer`, `resume_timer`, `freeze`, `unfreeze`, `revoke_session` | Empty object. |
+| `create_teams` | `teams`, one to 100 entries with `display_name` and optional `set_id`. The server balances entries with no explicit set. |
+| `reassign_set` | `set_id` A or B. Reject after play begins. |
+| `unlock_round` | The next `round_id` and an allowed `choice` for the current round. Run recovery and record the branch decision. |
+| `extend_timer` | `extension_seconds`, from 1 to 86,400. |
+| `set_visibility` | `visibility` of `hidden`, `visible` or `final_only`. |
+| `approve_review`, `reject_review` | `review_id`, plus an evaluator-provided `tier` for approval. |
+| `recover_puzzle`, `reset_team`, `pause_timer`, `resume_timer`, `freeze`, `unfreeze`, `revoke_session`, `finalize` | Empty object. |
 
-Define typed per-action models, one-time code delivery, CSV exports, filterable audit log and bounded progress queries when wiring the organiser service.
+Admin and board `sync` frames carry the organiser command revision. Gameplay and session changes can invalidate either snapshot with a null revision. Clients refresh on every relevant invalidation, on reconnect and periodically. Stream frames carry no roster or board rows. A non-organiser board stream returns 403 when visibility does not authorize it and an open stream rechecks authorization on heartbeat. Organisers retain access in every visibility mode.
+
+See [Organiser operations](OPERATIONS.md) for ranking, finalization, timing and review integration.
 
 ## Participant integration
 

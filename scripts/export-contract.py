@@ -1,13 +1,13 @@
-"""Export the planned API separately from the executable foundation OpenAPI."""
+"""Export the versioned API contract without starting the service."""
 
 import json
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, FastAPI, Response
-
+from app.api import leaderboard, organiser
 from app.schemas import game
 from app.schemas.common import ErrorResponse
+from fastapi import APIRouter, FastAPI, Response
 
 router = APIRouter(
     prefix="/api/v1",
@@ -74,18 +74,6 @@ def grant(asset_id: str): ...
 def deliver_asset(asset_id: str, capability: str): ...
 
 
-@router.get("/leaderboard", response_model=game.Leaderboard)
-def leaderboard(): ...
-
-
-@router.get("/organiser/state", response_model=game.OrganiserState)
-def organiser_state(): ...
-
-
-@router.post("/organiser/actions", response_model=game.OrganiserResult)
-def organiser_action(body: game.OrganiserCommand): ...
-
-
 @router.get(
     "/stream/{audience}",
     responses={
@@ -96,8 +84,10 @@ def organiser_action(body: game.OrganiserCommand): ...
 def stream(audience: Literal["team", "board", "admin"]): ...
 
 
-app = FastAPI(title="Reality Shift planned API", version="1.0.0")
+app = FastAPI(title="Reality Shift API", version="1.0.0")
 app.include_router(router)
+app.include_router(organiser.router, responses=router.responses)
+app.include_router(leaderboard.router, responses=router.responses)
 schema = app.openapi()
 schema["components"]["schemas"]["StreamEvent"] = game.StreamEvent.model_json_schema()
 schema["components"]["securitySchemes"] = {

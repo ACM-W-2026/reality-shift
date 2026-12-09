@@ -18,6 +18,7 @@ from app.services.sessions import (
     now_utc,
     open_db,
     revoke_actor,
+    revoke_board,
     token_hash,
     verify_password,
 )
@@ -47,9 +48,14 @@ def team_login(request: Request, body: TeamLogin):
         if team is None:
             raise unauthorized()
         response, revoked = issue(
-            db, event, team, request.app.state.settings.session_ttl_seconds
+            db,
+            event,
+            team,
+            request.app.state.settings.session_ttl_seconds,
+            board_only=body.board_only,
         )
     request.app.state.broadcast.revoke(revoked)
+    request.app.state.broadcast.changed(event.id, None, None, None)
     return response
 
 
@@ -97,7 +103,11 @@ def logout(request: Request, credentials: Credentials):
         event = current_event(db, request, lock=True)
         active = identity(db, event, token(credentials), lock=True)
         now = now_utc()
-        revoked = revoke_actor(db, active.actor, now)
-        audit_session(db, active.actor, event, "session_revoked", now)
+        if active.role == "board_team":
+            revoked = revoke_board(db, active.actor.id, now)
+        else:
+            revoked = revoke_actor(db, active.actor, now, preserve_board=True)
+            audit_session(db, active.actor, event, "session_revoked", now)
     request.app.state.broadcast.revoke(revoked)
+    request.app.state.broadcast.changed(event.id, None, None, None)
     return Response(status_code=204)
