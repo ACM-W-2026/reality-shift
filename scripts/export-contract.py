@@ -4,10 +4,11 @@ import json
 from pathlib import Path
 from typing import Literal
 
+from fastapi import APIRouter, FastAPI, Response
+
 from app.api import leaderboard, organiser
 from app.schemas import game
 from app.schemas.common import ErrorResponse
-from fastapi import APIRouter, FastAPI, Response
 
 router = APIRouter(
     prefix="/api/v1",

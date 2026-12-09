@@ -42,7 +42,7 @@ test('organiser manages a rehearsal roster and projects the authoritative standi
   await page.getByRole('button', { name: 'Dismiss codes' }).click()
   await expect(page.getByRole('heading', { name: 'One-time team credentials' })).toHaveCount(0)
   await page.getByRole('searchbox', { name: 'Search teams' }).fill('meridian')
-  await expect(page.getByRole('rowheader', { name: /Meridian Archive/ })).toBeVisible()
+  await expect(page.getByRole('rowheader', { name: /Meridian Archive/ }).first()).toBeVisible()
   await expect(page.getByRole('rowheader', { name: /Prism Unit/ })).toHaveCount(0)
   await page.getByRole('searchbox', { name: 'Search teams' }).clear()
 
