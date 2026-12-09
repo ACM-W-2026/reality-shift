@@ -22,6 +22,7 @@ from app.models import (
 )
 from app.schemas import game
 from app.schemas.policy import EventPolicy
+from app.services.deep_dive_reviews import record_referral, reviewed_depth
 
 TERMINAL = {"solved", "assisted", "timed_out"}
 
@@ -105,6 +106,10 @@ class Investigation:
     def final_report(self):
         seal = self.progress["evidence-seal"].step_state.get("accusation_correct")
         depth = self.progress["deep-dive"].step_state.get("depth")
+        depth = depth if type(depth) is int and depth >= 0 else None
+        review_depth = reviewed_depth(self.db, self.team.id)
+        if review_depth:
+            depth = (depth or 0) + review_depth
         return game.FinalReport(
             accusation_outcome=(
                 "confirmed"
@@ -113,7 +118,7 @@ class Investigation:
                 if seal is False
                 else "unrecorded"
             ),
-            deep_dive_depth=depth if type(depth) is int and depth >= 0 else None,
+            deep_dive_depth=depth,
         )
 
     def snapshot(self):
@@ -136,7 +141,17 @@ class Investigation:
                 view_version=1,
                 instructions=projection.instructions,
                 payload=projection.payload,
-                timer=self.timer(row.step_deadline) if row.step_deadline else None,
+                timer=(
+                    game.Timer(
+                        status="paused",
+                        deadline_at=None,
+                        paused_remaining_ms=team.paused_step_ms,
+                    )
+                    if team.paused_step_ms is not None
+                    else self.timer(row.step_deadline)
+                    if row.step_deadline
+                    else None
+                ),
                 revealed_hints=hints[: len(self.hints[row.puzzle_id])],
             )
         marvel = sum(
@@ -161,7 +176,17 @@ class Investigation:
             if team.started_at
             else "lobby",
             round_id=None if completed else self.round_id,
-            round_timer=None if completed else self.timer(team.round_deadline),
+            round_timer=(
+                None
+                if completed
+                else game.Timer(
+                    status="paused",
+                    deadline_at=None,
+                    paused_remaining_ms=team.paused_remaining_ms,
+                )
+                if team.paused_remaining_ms is not None
+                else self.timer(team.round_deadline)
+            ),
             question=question,
             final_report=self.final_report() if completed else None,
             pending_decision=menu,
@@ -347,6 +372,7 @@ class Investigation:
 
         before = row.points
         result = evaluator.evaluate(self.context(row), row.step_id, answer)
+        record_referral(self, row, body, evaluator, result)
         row.attempts += 1
         unlocked = self.apply_evaluation(row, result)
         limit = self.policy.puzzles[puzzle_id].attempt_limit
@@ -446,6 +472,12 @@ class Investigation:
         return self.recover(row, timed_out=False)
 
     def reconcile_deadline(self):
+        if (
+            self.event.finalized_at
+            or self.team.paused_remaining_ms is not None
+            or self.team.paused_step_ms is not None
+        ):
+            return
         while (row := self.current) is not None:
             round_expired = (
                 self.team.round_deadline and self.team.round_deadline <= self.now

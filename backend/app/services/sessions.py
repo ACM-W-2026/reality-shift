@@ -112,26 +112,56 @@ def identity(
         or session.expires_at <= now_utc()
     ):
         raise unauthorized()
-    actor_role = "team" if isinstance(actor, Team) else actor.role
+    actor_role = (
+        "board_team"
+        if session.board_only
+        else "team"
+        if isinstance(actor, Team)
+        else actor.role
+    )
     if role and actor_role != role:
         raise forbidden()
     return Identity(session.id, actor_role, event.id, actor, session.expires_at)
 
 
-def revoke_actor(db: Session, actor: Team | Organiser, now: datetime):
-    fk = (
-        BearerSession.team_id if isinstance(actor, Team) else BearerSession.organiser_id
+def revoke_actor(
+    db: Session, actor: Team | Organiser, now: datetime, *, preserve_board=False
+):
+    team = isinstance(actor, Team)
+    fk = BearerSession.team_id if team else BearerSession.organiser_id
+    query = update(BearerSession).where(
+        fk == actor.id, BearerSession.revoked_at.is_(None)
     )
-    revoked = list(
+    if team and preserve_board:
+        query = query.where(BearerSession.board_only.is_(False))
+    revoked = list(db.scalars(query.values(revoked_at=now).returning(BearerSession.id)))
+    actor.generation += 1
+    if team and preserve_board:
+        db.execute(
+            update(BearerSession)
+            .where(
+                fk == actor.id,
+                BearerSession.board_only.is_(True),
+                BearerSession.revoked_at.is_(None),
+            )
+            .values(generation=actor.generation)
+        )
+    return revoked
+
+
+def revoke_board(db, team_id, now):
+    return list(
         db.scalars(
             update(BearerSession)
-            .where(fk == actor.id, BearerSession.revoked_at.is_(None))
+            .where(
+                BearerSession.team_id == team_id,
+                BearerSession.board_only.is_(True),
+                BearerSession.revoked_at.is_(None),
+            )
             .values(revoked_at=now)
             .returning(BearerSession.id)
         )
     )
-    actor.generation += 1
-    return revoked
 
 
 def audit_session(db, actor, event, action, now):
@@ -146,9 +176,15 @@ def audit_session(db, actor, event, action, now):
     )
 
 
-def issue(db: Session, event: Event, actor: Team | Organiser, ttl: int):
+def issue(
+    db: Session, event: Event, actor: Team | Organiser, ttl: int, *, board_only=False
+):
     now = now_utc()
-    revoked = revoke_actor(db, actor, now)
+    revoked = (
+        revoke_board(db, actor.id, now)
+        if board_only
+        else revoke_actor(db, actor, now, preserve_board=True)
+    )
     token = secrets.token_urlsafe(32)
     team = isinstance(actor, Team)
     session = BearerSession(
@@ -156,16 +192,22 @@ def issue(db: Session, event: Event, actor: Team | Organiser, ttl: int):
         team_id=actor.id if team else None,
         organiser_id=None if team else actor.id,
         token_hash=token_hash(token),
+        board_only=board_only,
         generation=actor.generation,
         expires_at=now + timedelta(seconds=ttl),
     )
     db.add(session)
-    audit_session(
-        db, actor, event, "session_taken_over" if revoked else "session_created", now
-    )
+    if not board_only:
+        audit_session(
+            db,
+            actor,
+            event,
+            "session_taken_over" if revoked else "session_created",
+            now,
+        )
     return SessionView(
         access_token=token,
         token_type="Bearer",
-        role="team" if team else actor.role,
+        role="board_team" if board_only else "team" if team else actor.role,
         expires_at=session.expires_at,
     ), revoked

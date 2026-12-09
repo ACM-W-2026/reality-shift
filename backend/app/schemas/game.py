@@ -33,6 +33,7 @@ class Input(BaseModel):
 
 class TeamLogin(Input):
     code: Annotated[str, Field(min_length=10, max_length=128)]
+    board_only: bool = False
 
 
 class OrganiserLogin(Input):
@@ -43,7 +44,7 @@ class OrganiserLogin(Input):
 class Session(BaseModel):
     access_token: str
     token_type: Literal["Bearer"]
-    role: Literal["team", "organiser", "projector"]
+    role: Literal["team", "board_team", "organiser", "projector"]
     expires_at: AwareDatetime
 
 
@@ -155,17 +156,25 @@ class AssetGrant(BaseModel):
     expires_at: AwareDatetime
 
 
+BoardVisibility = Literal["hidden", "visible", "final_only"]
+
+
 class LeaderboardEntry(BaseModel):
     rank: Annotated[int, Field(ge=1)]
     team_handle: str
     total: Points
-    depth: str | None
+    depth: int
+    elapsed_ms: int
+    hints_used: int
+    completed: bool
 
 
 class Leaderboard(BaseModel):
     revision: Revision
     server_time: AwareDatetime
-    visibility: Literal["hidden", "visible", "final"]
+    visibility: BoardVisibility
+    accessible: bool
+    finalized: bool
     entries: list[LeaderboardEntry]
 
 
@@ -184,33 +193,3 @@ class StreamEvent(BaseModel):
     server_time: AwareDatetime
     revision: Revision | None
     deadline_at: AwareDatetime | None = None
-
-
-class OrganiserCommand(Mutation):
-    action: Literal[
-        "create_teams",
-        "reassign_set",
-        "reset_team",
-        "unlock_round",
-        "pause_timer",
-        "resume_timer",
-        "extend_timer",
-        "freeze",
-        "unfreeze",
-        "revoke_session",
-    ]
-    team_id: UUID | None = None
-    reason: Annotated[str, Field(min_length=1, max_length=500)]
-    parameters: dict[str, JsonValue]
-
-
-class OrganiserResult(BaseModel):
-    revision: Revision
-    audit_id: UUID
-
-
-class OrganiserState(BaseModel):
-    revision: Revision
-    server_time: AwareDatetime
-    submissions_frozen: bool
-    teams: list[TeamState]

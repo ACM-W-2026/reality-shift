@@ -1,6 +1,38 @@
 {
   "components": {
     "schemas": {
+      "Activity": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          }
+        },
+        "required": [
+          "kind",
+          "team_id",
+          "at"
+        ],
+        "title": "Activity",
+        "type": "object"
+      },
       "AssetGrant": {
         "properties": {
           "expires_at": {
@@ -40,6 +72,102 @@
           "state"
         ],
         "title": "AssistanceResult",
+        "type": "object"
+      },
+      "CreateCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "create_teams",
+            "title": "Action",
+            "type": "string"
+          },
+          "confirmed": {
+            "const": true,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/CreateTeams"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "expected_revision",
+          "reason",
+          "confirmed",
+          "action",
+          "parameters"
+        ],
+        "title": "CreateCommand",
+        "type": "object"
+      },
+      "CreateTeams": {
+        "additionalProperties": false,
+        "properties": {
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/TeamDefinition"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Teams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "teams"
+        ],
+        "title": "CreateTeams",
+        "type": "object"
+      },
+      "Credential": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "set_id": {
+            "enum": [
+              "A",
+              "B"
+            ],
+            "title": "Set Id",
+            "type": "string"
+          },
+          "team_id": {
+            "format": "uuid",
+            "title": "Team Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team_id",
+          "display_name",
+          "set_id",
+          "code"
+        ],
+        "title": "Credential",
         "type": "object"
       },
       "Decision": {
@@ -187,6 +315,126 @@
         "title": "ErrorResponse",
         "type": "object"
       },
+      "EventCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "freeze",
+              "unfreeze",
+              "finalize"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "confirmed": {
+            "const": true,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/Input"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "expected_revision",
+          "reason",
+          "confirmed",
+          "action",
+          "parameters"
+        ],
+        "title": "EventCommand",
+        "type": "object"
+      },
+      "EventPolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "leaderboard_visibility": {
+            "enum": [
+              "hidden",
+              "visible",
+              "final_only"
+            ],
+            "title": "Leaderboard Visibility",
+            "type": "string"
+          },
+          "puzzles": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PuzzlePolicy"
+            },
+            "propertyNames": {
+              "enum": [
+                "wordle",
+                "topological-sort",
+                "connections",
+                "metadata-trail",
+                "deep-dive",
+                "image-forensics",
+                "access-network",
+                "dijkstra",
+                "evidence-seal"
+              ]
+            },
+            "title": "Puzzles",
+            "type": "object"
+          },
+          "round_duration_seconds": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 604800.0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "propertyNames": {
+              "enum": [
+                "r1",
+                "r2",
+                "r3",
+                "r4"
+              ]
+            },
+            "title": "Round Duration Seconds",
+            "type": "object"
+          },
+          "version": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 604800.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "leaderboard_visibility",
+          "round_duration_seconds",
+          "puzzles"
+        ],
+        "title": "EventPolicy",
+        "type": "object"
+      },
       "Evidence": {
         "properties": {
           "asset_ids": {
@@ -224,6 +472,78 @@
         "title": "Evidence",
         "type": "object"
       },
+      "ExtendCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "extend_timer",
+            "title": "Action",
+            "type": "string"
+          },
+          "confirmed": {
+            "const": true,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "expected_team_revision": {
+            "minimum": 0.0,
+            "title": "Expected Team Revision",
+            "type": "integer"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/ExtendParameters"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "team_id": {
+            "format": "uuid",
+            "title": "Team Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "expected_revision",
+          "reason",
+          "confirmed",
+          "team_id",
+          "expected_team_revision",
+          "action",
+          "parameters"
+        ],
+        "title": "ExtendCommand",
+        "type": "object"
+      },
+      "ExtendParameters": {
+        "additionalProperties": false,
+        "properties": {
+          "extension_seconds": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 86400.0,
+            "title": "Extension Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "extension_seconds"
+        ],
+        "title": "ExtendParameters",
+        "type": "object"
+      },
       "FinalReport": {
         "properties": {
           "accusation_outcome": {
@@ -255,15 +575,29 @@
         "title": "FinalReport",
         "type": "object"
       },
+      "Input": {
+        "additionalProperties": false,
+        "properties": {},
+        "title": "Input",
+        "type": "object"
+      },
       "JsonValue": {},
       "Leaderboard": {
         "properties": {
+          "accessible": {
+            "title": "Accessible",
+            "type": "boolean"
+          },
           "entries": {
             "items": {
               "$ref": "#/components/schemas/LeaderboardEntry"
             },
             "title": "Entries",
             "type": "array"
+          },
+          "finalized": {
+            "title": "Finalized",
+            "type": "boolean"
           },
           "revision": {
             "minimum": 0.0,
@@ -279,7 +613,7 @@
             "enum": [
               "hidden",
               "visible",
-              "final"
+              "final_only"
             ],
             "title": "Visibility",
             "type": "string"
@@ -289,6 +623,8 @@
           "revision",
           "server_time",
           "visibility",
+          "accessible",
+          "finalized",
           "entries"
         ],
         "title": "Leaderboard",
@@ -296,16 +632,21 @@
       },
       "LeaderboardEntry": {
         "properties": {
+          "completed": {
+            "title": "Completed",
+            "type": "boolean"
+          },
           "depth": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Depth"
+            "title": "Depth",
+            "type": "integer"
+          },
+          "elapsed_ms": {
+            "title": "Elapsed Ms",
+            "type": "integer"
+          },
+          "hints_used": {
+            "title": "Hints Used",
+            "type": "integer"
           },
           "rank": {
             "minimum": 1.0,
@@ -327,7 +668,10 @@
           "rank",
           "team_handle",
           "total",
-          "depth"
+          "depth",
+          "elapsed_ms",
+          "hints_used",
+          "completed"
         ],
         "title": "LeaderboardEntry",
         "type": "object"
@@ -351,71 +695,6 @@
           "expected_revision"
         ],
         "title": "Mutation",
-        "type": "object"
-      },
-      "OrganiserCommand": {
-        "additionalProperties": false,
-        "properties": {
-          "action": {
-            "enum": [
-              "create_teams",
-              "reassign_set",
-              "reset_team",
-              "unlock_round",
-              "pause_timer",
-              "resume_timer",
-              "extend_timer",
-              "freeze",
-              "unfreeze",
-              "revoke_session"
-            ],
-            "title": "Action",
-            "type": "string"
-          },
-          "expected_revision": {
-            "minimum": 0.0,
-            "title": "Expected Revision",
-            "type": "integer"
-          },
-          "parameters": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/JsonValue"
-            },
-            "title": "Parameters",
-            "type": "object"
-          },
-          "reason": {
-            "maxLength": 500,
-            "minLength": 1,
-            "title": "Reason",
-            "type": "string"
-          },
-          "request_id": {
-            "format": "uuid",
-            "title": "Request Id",
-            "type": "string"
-          },
-          "team_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Team Id"
-          }
-        },
-        "required": [
-          "request_id",
-          "expected_revision",
-          "action",
-          "reason",
-          "parameters"
-        ],
-        "title": "OrganiserCommand",
         "type": "object"
       },
       "OrganiserLogin": {
@@ -448,6 +727,25 @@
             "title": "Audit Id",
             "type": "string"
           },
+          "credentials": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Credential"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credentials"
+          },
+          "delivery_already_consumed": {
+            "default": false,
+            "title": "Delivery Already Consumed",
+            "type": "boolean"
+          },
           "revision": {
             "minimum": 0.0,
             "title": "Revision",
@@ -463,6 +761,51 @@
       },
       "OrganiserState": {
         "properties": {
+          "active": {
+            "title": "Active",
+            "type": "integer"
+          },
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/Activity"
+            },
+            "title": "Activity",
+            "type": "array"
+          },
+          "completed": {
+            "title": "Completed",
+            "type": "integer"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/Activity"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "finalized_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finalized At"
+          },
+          "pending_reviews": {
+            "title": "Pending Reviews",
+            "type": "integer"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/EventPolicy"
+          },
+          "registered": {
+            "title": "Registered",
+            "type": "integer"
+          },
           "revision": {
             "minimum": 0.0,
             "title": "Revision",
@@ -479,19 +822,94 @@
           },
           "teams": {
             "items": {
-              "$ref": "#/components/schemas/TeamState"
+              "$ref": "#/components/schemas/TeamMonitor"
             },
             "title": "Teams",
             "type": "array"
+          },
+          "visibility": {
+            "enum": [
+              "hidden",
+              "visible",
+              "final_only"
+            ],
+            "title": "Visibility",
+            "type": "string"
           }
         },
         "required": [
           "revision",
           "server_time",
           "submissions_frozen",
-          "teams"
+          "finalized_at",
+          "visibility",
+          "policy",
+          "teams",
+          "registered",
+          "active",
+          "completed",
+          "pending_reviews",
+          "activity",
+          "errors"
         ],
         "title": "OrganiserState",
+        "type": "object"
+      },
+      "PuzzlePolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "assistance_penalty": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Assistance Penalty",
+            "type": "integer"
+          },
+          "attempt_limit": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 604800.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt Limit"
+          },
+          "hint_costs": {
+            "items": {
+              "maximum": 100.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxItems": 30,
+            "title": "Hint Costs",
+            "type": "array"
+          },
+          "timeout_action": {
+            "enum": [
+              "complete",
+              "offer_assistance"
+            ],
+            "title": "Timeout Action",
+            "type": "string"
+          },
+          "timeout_credit_cap": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Timeout Credit Cap",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "attempt_limit",
+          "hint_costs",
+          "assistance_penalty",
+          "timeout_credit_cap",
+          "timeout_action"
+        ],
+        "title": "PuzzlePolicy",
         "type": "object"
       },
       "PuzzleProgress": {
@@ -641,6 +1059,273 @@
         "title": "QuestionView",
         "type": "object"
       },
+      "ReassignCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "reassign_set",
+            "title": "Action",
+            "type": "string"
+          },
+          "confirmed": {
+            "const": true,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "expected_team_revision": {
+            "minimum": 0.0,
+            "title": "Expected Team Revision",
+            "type": "integer"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/SetParameters"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "team_id": {
+            "format": "uuid",
+            "title": "Team Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "expected_revision",
+          "reason",
+          "confirmed",
+          "team_id",
+          "expected_team_revision",
+          "action",
+          "parameters"
+        ],
+        "title": "ReassignCommand",
+        "type": "object"
+      },
+      "ReviewCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "approve_review",
+              "reject_review"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "confirmed": {
+            "const": true,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "expected_team_revision": {
+            "minimum": 0.0,
+            "title": "Expected Team Revision",
+            "type": "integer"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/ReviewParameters"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "team_id": {
+            "format": "uuid",
+            "title": "Team Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "expected_revision",
+          "reason",
+          "confirmed",
+          "team_id",
+          "expected_team_revision",
+          "action",
+          "parameters"
+        ],
+        "title": "ReviewCommand",
+        "type": "object"
+      },
+      "ReviewParameters": {
+        "additionalProperties": false,
+        "properties": {
+          "review_id": {
+            "format": "uuid",
+            "title": "Review Id",
+            "type": "string"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "maxLength": 48,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tier"
+          }
+        },
+        "required": [
+          "review_id"
+        ],
+        "title": "ReviewParameters",
+        "type": "object"
+      },
+      "ReviewView": {
+        "properties": {
+          "answer": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Answer",
+            "type": "object"
+          },
+          "current_run": {
+            "title": "Current Run",
+            "type": "boolean"
+          },
+          "depth_delta": {
+            "title": "Depth Delta",
+            "type": "integer"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "points_delta": {
+            "title": "Points Delta",
+            "type": "integer"
+          },
+          "question": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Question",
+            "type": "object"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "reviewer_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Id"
+          },
+          "selected_tier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Tier"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "voided"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "step_id": {
+            "title": "Step Id",
+            "type": "string"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "title": "Submitted At",
+            "type": "string"
+          },
+          "team_id": {
+            "format": "uuid",
+            "title": "Team Id",
+            "type": "string"
+          },
+          "tiers": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Tier"
+            },
+            "title": "Tiers",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "team_id",
+          "display_name",
+          "step_id",
+          "question",
+          "answer",
+          "tiers",
+          "status",
+          "submitted_at",
+          "reviewed_at",
+          "reviewer_id",
+          "selected_tier",
+          "points_delta",
+          "depth_delta",
+          "current_run"
+        ],
+        "title": "ReviewView",
+        "type": "object"
+      },
       "Score": {
         "properties": {
           "computer_science": {
@@ -684,6 +1369,7 @@
           "role": {
             "enum": [
               "team",
+              "board_team",
               "organiser",
               "projector"
             ],
@@ -703,6 +1389,24 @@
           "expires_at"
         ],
         "title": "Session",
+        "type": "object"
+      },
+      "SetParameters": {
+        "additionalProperties": false,
+        "properties": {
+          "set_id": {
+            "enum": [
+              "A",
+              "B"
+            ],
+            "title": "Set Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "set_id"
+        ],
+        "title": "SetParameters",
         "type": "object"
       },
       "StreamEvent": {
@@ -859,9 +1563,107 @@
         "title": "SubmissionResult",
         "type": "object"
       },
+      "TeamControl": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "reset_team",
+              "pause_timer",
+              "resume_timer",
+              "revoke_session",
+              "recover_puzzle"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "confirmed": {
+            "const": true,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "expected_team_revision": {
+            "minimum": 0.0,
+            "title": "Expected Team Revision",
+            "type": "integer"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/Input"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "team_id": {
+            "format": "uuid",
+            "title": "Team Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "expected_revision",
+          "reason",
+          "confirmed",
+          "team_id",
+          "expected_team_revision",
+          "action",
+          "parameters"
+        ],
+        "title": "TeamControl",
+        "type": "object"
+      },
+      "TeamDefinition": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "set_id": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A",
+                  "B"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Id"
+          }
+        },
+        "required": [
+          "display_name"
+        ],
+        "title": "TeamDefinition",
+        "type": "object"
+      },
       "TeamLogin": {
         "additionalProperties": false,
         "properties": {
+          "board_only": {
+            "default": false,
+            "title": "Board Only",
+            "type": "boolean"
+          },
           "code": {
             "maxLength": 128,
             "minLength": 10,
@@ -873,6 +1675,173 @@
           "code"
         ],
         "title": "TeamLogin",
+        "type": "object"
+      },
+      "TeamMonitor": {
+        "properties": {
+          "assistance": {
+            "title": "Assistance",
+            "type": "integer"
+          },
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "hints": {
+            "title": "Hints",
+            "type": "integer"
+          },
+          "last_activity": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity"
+          },
+          "phase": {
+            "enum": [
+              "registered",
+              "active",
+              "completed"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "puzzle_id": {
+            "anyOf": [
+              {
+                "enum": [
+                  "wordle",
+                  "topological-sort",
+                  "connections",
+                  "metadata-trail",
+                  "deep-dive",
+                  "image-forensics",
+                  "access-network",
+                  "dijkstra",
+                  "evidence-seal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Puzzle Id"
+          },
+          "puzzle_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "locked",
+                  "available",
+                  "active",
+                  "exhausted",
+                  "solved",
+                  "assisted",
+                  "timed_out"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Puzzle Status"
+          },
+          "recent_failed_attempts": {
+            "title": "Recent Failed Attempts",
+            "type": "integer"
+          },
+          "revision": {
+            "minimum": 0.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "round_id": {
+            "anyOf": [
+              {
+                "enum": [
+                  "r1",
+                  "r2",
+                  "r3",
+                  "r4"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Round Id"
+          },
+          "score": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "integer"
+          },
+          "session_active": {
+            "title": "Session Active",
+            "type": "boolean"
+          },
+          "set_id": {
+            "enum": [
+              "A",
+              "B"
+            ],
+            "title": "Set Id",
+            "type": "string"
+          },
+          "stream_connected": {
+            "default": false,
+            "title": "Stream Connected",
+            "type": "boolean"
+          },
+          "team_id": {
+            "format": "uuid",
+            "title": "Team Id",
+            "type": "string"
+          },
+          "timer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "team_id",
+          "revision",
+          "display_name",
+          "set_id",
+          "phase",
+          "round_id",
+          "puzzle_id",
+          "puzzle_status",
+          "score",
+          "attempts",
+          "hints",
+          "assistance",
+          "timer",
+          "last_activity",
+          "session_active",
+          "recent_failed_attempts"
+        ],
+        "title": "TeamMonitor",
         "type": "object"
       },
       "TeamState": {
@@ -1005,6 +1974,28 @@
         "title": "TeamState",
         "type": "object"
       },
+      "Tier": {
+        "properties": {
+          "depth": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Depth",
+            "type": "integer"
+          },
+          "points": {
+            "maximum": 18.0,
+            "minimum": 1.0,
+            "title": "Points",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "points",
+          "depth"
+        ],
+        "title": "Tier",
+        "type": "object"
+      },
       "Timer": {
         "properties": {
           "deadline_at": {
@@ -1049,6 +2040,158 @@
         ],
         "title": "Timer",
         "type": "object"
+      },
+      "UnlockCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "unlock_round",
+            "title": "Action",
+            "type": "string"
+          },
+          "confirmed": {
+            "const": true,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "expected_team_revision": {
+            "minimum": 0.0,
+            "title": "Expected Team Revision",
+            "type": "integer"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/UnlockParameters"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "team_id": {
+            "format": "uuid",
+            "title": "Team Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "expected_revision",
+          "reason",
+          "confirmed",
+          "team_id",
+          "expected_team_revision",
+          "action",
+          "parameters"
+        ],
+        "title": "UnlockCommand",
+        "type": "object"
+      },
+      "UnlockParameters": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "enum": [
+              "original",
+              "divergent",
+              "isolate",
+              "retain",
+              "source",
+              "content"
+            ],
+            "title": "Choice",
+            "type": "string"
+          },
+          "round_id": {
+            "enum": [
+              "r1",
+              "r2",
+              "r3",
+              "r4"
+            ],
+            "title": "Round Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "round_id",
+          "choice"
+        ],
+        "title": "UnlockParameters",
+        "type": "object"
+      },
+      "VisibilityCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "set_visibility",
+            "title": "Action",
+            "type": "string"
+          },
+          "confirmed": {
+            "const": true,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/VisibilityParameters"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "expected_revision",
+          "reason",
+          "confirmed",
+          "action",
+          "parameters"
+        ],
+        "title": "VisibilityCommand",
+        "type": "object"
+      },
+      "VisibilityParameters": {
+        "additionalProperties": false,
+        "properties": {
+          "visibility": {
+            "enum": [
+              "hidden",
+              "visible",
+              "final_only"
+            ],
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "visibility"
+        ],
+        "title": "VisibilityParameters",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -1059,7 +2202,7 @@
     }
   },
   "info": {
-    "title": "Reality Shift planned API",
+    "title": "Reality Shift API",
     "version": "1.0.0"
   },
   "openapi": "3.1.0",
@@ -1771,7 +2914,7 @@
     },
     "/api/v1/leaderboard": {
       "get": {
-        "operationId": "leaderboard_api_v1_leaderboard_get",
+        "operationId": "board_api_v1_leaderboard_get",
         "responses": {
           "200": {
             "content": {
@@ -1864,17 +3007,71 @@
             "description": "Service Unavailable"
           }
         },
-        "summary": "Leaderboard"
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Board",
+        "tags": [
+          "leaderboard"
+        ]
       }
     },
     "/api/v1/organiser/actions": {
       "post": {
-        "operationId": "organiser_action_api_v1_organiser_actions_post",
+        "operationId": "actions_api_v1_organiser_actions_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OrganiserCommand"
+                "discriminator": {
+                  "mapping": {
+                    "approve_review": "#/components/schemas/ReviewCommand",
+                    "create_teams": "#/components/schemas/CreateCommand",
+                    "extend_timer": "#/components/schemas/ExtendCommand",
+                    "finalize": "#/components/schemas/EventCommand",
+                    "freeze": "#/components/schemas/EventCommand",
+                    "pause_timer": "#/components/schemas/TeamControl",
+                    "reassign_set": "#/components/schemas/ReassignCommand",
+                    "recover_puzzle": "#/components/schemas/TeamControl",
+                    "reject_review": "#/components/schemas/ReviewCommand",
+                    "reset_team": "#/components/schemas/TeamControl",
+                    "resume_timer": "#/components/schemas/TeamControl",
+                    "revoke_session": "#/components/schemas/TeamControl",
+                    "set_visibility": "#/components/schemas/VisibilityCommand",
+                    "unfreeze": "#/components/schemas/EventCommand",
+                    "unlock_round": "#/components/schemas/UnlockCommand"
+                  },
+                  "propertyName": "action"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateCommand"
+                  },
+                  {
+                    "$ref": "#/components/schemas/EventCommand"
+                  },
+                  {
+                    "$ref": "#/components/schemas/VisibilityCommand"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TeamControl"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ReassignCommand"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ExtendCommand"
+                  },
+                  {
+                    "$ref": "#/components/schemas/UnlockCommand"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ReviewCommand"
+                  }
+                ],
+                "title": "Body"
               }
             }
           },
@@ -1992,12 +3189,273 @@
             "description": "Service Unavailable"
           }
         },
-        "summary": "Organiser Action"
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Actions",
+        "tags": [
+          "organiser"
+        ]
+      }
+    },
+    "/api/v1/organiser/results.csv": {
+      "get": {
+        "operationId": "results_api_v1_organiser_results_csv_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Results",
+        "tags": [
+          "leaderboard"
+        ]
+      }
+    },
+    "/api/v1/organiser/reviews": {
+      "get": {
+        "operationId": "reviews_api_v1_organiser_reviews_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "approved",
+                    "rejected",
+                    "voided"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "pending",
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewView"
+                  },
+                  "title": "Response Reviews Api V1 Organiser Reviews Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Reviews",
+        "tags": [
+          "organiser"
+        ]
       }
     },
     "/api/v1/organiser/state": {
       "get": {
-        "operationId": "organiser_state_api_v1_organiser_state_get",
+        "operationId": "state_api_v1_organiser_state_get",
         "responses": {
           "200": {
             "content": {
@@ -2090,7 +3548,15 @@
             "description": "Service Unavailable"
           }
         },
-        "summary": "Organiser State"
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "State",
+        "tags": [
+          "organiser"
+        ]
       }
     },
     "/api/v1/puzzles/{puzzle_id}/assistance": {
