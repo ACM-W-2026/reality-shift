@@ -14,10 +14,13 @@ Nonempty = Annotated[str, Field(min_length=1, max_length=500)]
 class PublicQuestion(BaseModel):
     model_config = ConfigDict(extra="forbid")
     question_id: Nonempty
+    title: Nonempty
     prompt: Nonempty
     scope: Nonempty
     eligibility_cutoff: date | None
+    cutoff_rule: str | None
     response_window_seconds: Literal[20]
+    response_limit: Literal[1]
 
 
 class CanonicalAnswer(BaseModel):
@@ -32,28 +35,31 @@ class CanonicalAnswer(BaseModel):
 class PrivateQuestion(BaseModel):
     model_config = ConfigDict(extra="forbid")
     question_id: Nonempty
-    answers: list[CanonicalAnswer] = Field(min_length=25, max_length=25)
+    canonical_answers: list[CanonicalAnswer] = Field(min_length=25, max_length=25)
 
     @model_validator(mode="after")
     def validate_bank(self):
-        if Counter(answer.raw_tier for answer in self.answers) != dict.fromkeys(
-            RARITY_POINTS, 5
-        ):
+        if Counter(
+            answer.raw_tier for answer in self.canonical_answers
+        ) != dict.fromkeys(RARITY_POINTS, 5):
             raise ValueError("Each rarity tier requires five canonical answers")
-        if len({answer.canonical_id for answer in self.answers}) != 25:
+        if len({answer.canonical_id for answer in self.canonical_answers}) != 25:
             raise ValueError("Canonical IDs must be unique within a question")
-        if any(not normalize_answer(answer.canonical_name) for answer in self.answers):
+        if any(
+            not normalize_answer(answer.canonical_name)
+            for answer in self.canonical_answers
+        ):
             raise ValueError("Canonical names must contain meaningful characters")
         return self
 
 
 class PublicBank(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
     questions: list[PublicQuestion] = Field(min_length=4, max_length=4)
 
 
 class PrivateBank(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
     questions: list[PrivateQuestion] = Field(min_length=4, max_length=4)
 
 

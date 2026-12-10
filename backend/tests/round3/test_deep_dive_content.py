@@ -13,10 +13,13 @@ def banks(set_id):
         public.append(
             {
                 "question_id": question_id,
+                "title": "Synthetic question",
                 "prompt": "Synthetic prompt",
                 "scope": "Synthetic scope",
                 "eligibility_cutoff": None,
+                "cutoff_rule": None,
                 "response_window_seconds": 20,
+                "response_limit": 1,
             }
         )
         answers = [
@@ -29,7 +32,7 @@ def banks(set_id):
             for tier in (1, 3, 6, 10, 15)
             for j in range(5)
         ]
-        private.append({"question_id": question_id, "answers": answers})
+        private.append({"question_id": question_id, "canonical_answers": answers})
     return {"questions": public}, {"questions": private}
 
 
@@ -44,6 +47,6 @@ def test_wrong_set_and_duplicate_tier_rejected():
     with pytest.raises(ValueError):
         validate_banks(public, private, "B")
     broken = deepcopy(private)
-    broken["questions"][0]["answers"][0]["raw_tier"] = 3
+    broken["questions"][0]["canonical_answers"][0]["raw_tier"] = 3
     with pytest.raises(ValidationError):
         validate_banks(public, broken, "A")
