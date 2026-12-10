@@ -383,6 +383,30 @@ def review_answer(investigation, command, actor_id):
         raise missing()
     if review.status != "pending" or not review.current_run:
         raise conflict("review_closed", "This review has already been resolved.")
+    row = investigation.progress["deep-dive"]
+    evaluator = investigation.pack.evaluators["deep-dive"]
+    if hasattr(evaluator, "score_from_depth"):
+        rejected = command.action == "reject_review"
+        tier = review.tiers.get(params.tier)
+        if (rejected and params.tier is not None) or (not rejected and tier is None):
+            raise conflict(
+                "invalid_tier", "Select an offered tier only when approving."
+            )
+        previous = row.points
+        review.status = "rejected" if rejected else "approved"
+        review.selected_tier = None if rejected else params.tier
+        review.depth_delta = (0 if rejected else tier["depth"]) - 2
+        review.reviewed_at = investigation.now
+        review.reviewer_id = actor_id
+        db.flush()
+        investigation.recalculate_depth_score(row)
+        review.points_delta = row.points - previous
+        return {
+            "review_id": str(review.id),
+            "tier": review.selected_tier,
+            "points_delta": review.points_delta,
+            "depth_delta": review.depth_delta,
+        }
     if command.action == "reject_review":
         if params.tier is not None:
             raise conflict("invalid_tier", "Rejection does not take a rarity tier.")

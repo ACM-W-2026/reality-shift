@@ -62,7 +62,7 @@ For the full Chromium rehearsal, configure a dedicated synthetic database and a 
 git worktree add -b feature/round-1 ../reality-shift-round-1 preview
 ```
 
-Configure Vercel with root directory `frontend`, Node 24, and an HTTPS `VITE_API_ORIGIN` for each enabled environment. The static SPA calls Render directly. The build emits a CSP tied to that origin and omits source maps. Configure each stable frontend origin in Render's JSON `CORS_ORIGINS` array. Set `DATABASE_URL` to the PostgreSQL service connection string. The Render baseline uses one worker, an external database, manual deploys and the free web plan for initial smoke checks. Hosting plan, capacity and availability need event-day rehearsal. Deploy configuration is checked in for later use. [Vercel static configuration](https://vercel.com/docs/project-configuration/vercel-json) · [Render Blueprint reference](https://render.com/docs/blueprint-spec)
+Use the [hosting and release runbook](docs/HOSTING.md) for isolated synthetic staging, production pack delivery, migrations, pricing and rehearsals. The checked-in Render Blueprint describes synthetic staging.
 
 ## Contracts
 

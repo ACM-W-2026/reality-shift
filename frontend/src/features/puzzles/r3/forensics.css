@@ -1,0 +1,7 @@
+.forensic-tools { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .5rem; }
+.forensic-tools [aria-pressed="true"] { outline: 2px solid currentColor; }
+.forensic-viewport { width: min(100%, 44rem); max-height: 60vh; overflow: auto; overscroll-behavior: contain; margin-block: .75rem; }
+.forensic-image { position: relative; }
+.forensic-image.marking { touch-action: none; cursor: crosshair; }
+.forensic-image img { width: 100%; height: 100%; display: block; user-select: none; pointer-events: none; }
+.forensic-mark { position: absolute; outline: 2px solid #83eee2; background: #83eee233; pointer-events: none; }

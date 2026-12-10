@@ -18,7 +18,13 @@ class PuzzlePolicy(Input):
     timeout_action: Literal["complete", "offer_assistance"]
 
 
+class DeepDiveScoring(Input):
+    rounding: Literal["half_up", "half_even"] = "half_up"
+    unlisted: Literal["reconcile", "exclude_from_score"] = "reconcile"
+
+
 class EventPolicy(Input):
+    deep_dive_scoring: DeepDiveScoring = Field(default_factory=DeepDiveScoring)
     version: PositiveInt
     leaderboard_visibility: Literal["hidden", "visible", "final_only"]
     round_duration_seconds: dict[RoundId, PositiveInt | None]

@@ -3,7 +3,7 @@
 import hashlib
 import importlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -63,6 +63,8 @@ class SetContent:
     manifest: Manifest
     public: dict[PuzzleId, JSONObject]
     private: dict[PuzzleId, JSONObject]
+
+    verified_links: JSONObject = field(default_factory=dict)
 
     def asset_path(self, spec: AssetSpec) -> Path:
         return contained_file(self.root, spec.path)
@@ -146,7 +148,13 @@ def load_pack(
     if synthetic and partial_rehearsal:
         raise ValueError("Select only one rehearsal mode")
     if synthetic:
-        root = Path(__file__).resolve().parents[2] / "fixtures" / "synthetic"
+        configured = Path(private_dir)
+        synthetic_asset = configured / "assets" / "briefing.txt"
+        root = (
+            configured.resolve(strict=True)
+            if synthetic_asset.is_file()
+            else Path(__file__).resolve().parents[2] / "fixtures" / "synthetic"
+        )
         evaluators = dict.fromkeys(PUZZLES, SyntheticEvaluator())
     else:
         root = private_dir.resolve(strict=True)
@@ -203,6 +211,13 @@ def load_pack(
         for asset in manifest.assets.values():
             if asset_digest(content.asset_path(asset)) != asset.sha256:
                 raise ValueError("Asset checksum verification failed")
+        for evaluator in evaluators.values():
+            prepare = getattr(evaluator, "prepare_content", None)
+            if prepare is not None:
+                prepare(content)
+            validate_links = getattr(evaluator, "validate_links", None)
+            if validate_links is not None:
+                content.verified_links.update(validate_links(content))
         fingerprint[set_id] = {
             "manifest": manifest.model_dump(mode="json"),
             "public": content.public,

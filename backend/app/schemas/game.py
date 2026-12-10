@@ -108,6 +108,14 @@ class Score(BaseModel):
 class FinalReport(BaseModel):
     accusation_outcome: Literal["confirmed", "incorrect", "unrecorded"]
     deep_dive_depth: Annotated[int, Field(strict=True, ge=0)] | None
+    assigned_set: Literal["A", "B", "C"] | None = None
+    round_points: dict[RoundId, Points] = Field(default_factory=dict)
+    selected_source: str | None = None
+    route: list[str] | None = None
+    route_cost: int | None = None
+    selected_card_ids: list[str] = Field(default_factory=list)
+    accusation: str | None = None
+    codeword_correct: bool | None = None
 
 
 SetId = Literal["A", "B", "C"]

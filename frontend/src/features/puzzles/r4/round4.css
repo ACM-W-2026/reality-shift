@@ -1,0 +1,4 @@
+.r4-network { display: grid; gap: 1rem; }
+.r4-network fieldset { display: grid; gap: 1rem; border: 1px solid currentColor; padding: 1rem; }
+.r4-edges { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem; }
+.r4-edges label { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
