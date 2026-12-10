@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+case "${APP_ENV:-}" in
+    production)
+        python -m app.engine.stage_pack
+        if [ "$(cat "${PRIVATE_DATA_DIR:?}/.archive-sha256")" != "${PACK_ARCHIVE_SHA256:?}" ]; then
+            echo "Installed production pack receipt does not match the release" >&2
+            exit 1
+        fi
+        ;;
+    staging)
+        python -m app.engine.stage_synthetic
+        alembic upgrade head
+        ;;
+    *)
+        echo "Set APP_ENV to staging or production" >&2
+        exit 1
+        ;;
+esac
+
+exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:?}" --workers 1 --timeout-graceful-shutdown 8 --no-access-log

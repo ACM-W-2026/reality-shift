@@ -1,0 +1,122 @@
+.r1-puzzle {
+  margin-top: 1rem;
+}
+
+.scene .game-layout .r1-wordle [data-mark="correct"] { background: #356638; }
+.scene .game-layout .r1-wordle [data-mark="present"] { background: #765901; }
+.scene .game-layout .r1-wordle [data-mark="absent"] { background: #30383d; }
+
+.r1-wordle .r1-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 1rem;
+  font-size: .8rem;
+}
+
+.r1-wordle .r1-legend span {
+  padding: 2px 6px;
+  border-radius: 2px;
+}
+
+.r1-wordle .r1-guess {
+  max-width: 290px;
+  margin-inline: auto;
+}
+
+.r1-wordle .r1-keyboard .virtual-keys {
+  flex-wrap: nowrap;
+  margin-block: 4px;
+}
+
+.r1-wordle .r1-keyboard button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px clamp(4px, 1vw, 12px);
+}
+
+.r1-timeline fieldset {
+  min-inline-size: 0;
+  margin: 1rem 0;
+  border: 1px solid var(--edge);
+  padding: clamp(8px, 2vw, 16px);
+}
+
+.r1-timeline legend {
+  color: var(--accent);
+  font-weight: 700;
+  padding-inline: 6px;
+}
+
+.r1-timeline select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 5px 0 10px;
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  padding: 6px;
+}
+
+.r1-timeline .r1-sequence,
+.r1-timeline .r1-edges {
+  list-style: none;
+  padding: 0;
+}
+
+.r1-timeline .r1-sequence li,
+.r1-timeline .r1-edges li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--edge);
+  padding: 4px;
+}
+
+.r1-timeline .r1-sequence span,
+.r1-timeline .r1-edges span {
+  flex: 1;
+}
+
+.r1-timeline .r1-table input {
+  margin: 0;
+  min-width: 12ch;
+}
+
+.r1-timeline .r1-edge-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  gap: 8px;
+}
+
+.r1-timeline .r1-edge-controls > button {
+  margin-bottom: 10px;
+}
+
+@media (max-width: 620px) {
+  .r1-timeline .r1-table table,
+  .r1-timeline .r1-table tbody,
+  .r1-timeline .r1-table tr,
+  .r1-timeline .r1-table th,
+  .r1-timeline .r1-table td {
+    display: block;
+  }
+
+  .r1-timeline .r1-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .r1-timeline .r1-table th,
+  .r1-timeline .r1-table td {
+    border: 0;
+    padding: 4px 0;
+  }
+}

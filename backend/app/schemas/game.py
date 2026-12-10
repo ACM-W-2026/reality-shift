@@ -21,7 +21,7 @@ PuzzleStatus = Literal[
     "locked", "available", "active", "exhausted", "solved", "assisted", "timed_out"
 ]
 Points = Annotated[int, Field(ge=0, le=100)]
-Revision = Annotated[int, Field(ge=0)]
+Revision = Annotated[int, Field(strict=True, ge=0)]
 DecisionChoice = Literal[
     "original", "divergent", "isolate", "retain", "source", "content"
 ]
@@ -33,6 +33,7 @@ class Input(BaseModel):
 
 class TeamLogin(Input):
     code: Annotated[str, Field(min_length=10, max_length=128)]
+    board_only: bool = False
 
 
 class OrganiserLogin(Input):
@@ -43,7 +44,7 @@ class OrganiserLogin(Input):
 class Session(BaseModel):
     access_token: str
     token_type: Literal["Bearer"]
-    role: Literal["team", "organiser", "projector"]
+    role: Literal["team", "board_team", "organiser", "projector"]
     expires_at: AwareDatetime
 
 
@@ -76,6 +77,7 @@ class QuestionView(BaseModel):
     instructions: str
     payload: dict[str, JsonValue]
     timer: Timer | None
+    revealed_hints: list[str] = Field(default_factory=list)
 
 
 class Evidence(BaseModel):
@@ -103,7 +105,25 @@ class Score(BaseModel):
     total: Points
 
 
+class FinalReport(BaseModel):
+    accusation_outcome: Literal["confirmed", "incorrect", "unrecorded"]
+    deep_dive_depth: Annotated[int, Field(strict=True, ge=0)] | None
+    assigned_set: Literal["A", "B", "C"] | None = None
+    round_points: dict[RoundId, Points] = Field(default_factory=dict)
+    selected_source: str | None = None
+    route: list[str] | None = None
+    route_cost: int | None = None
+    selected_card_ids: list[str] = Field(default_factory=list)
+    accusation: str | None = None
+    codeword_correct: bool | None = None
+
+
+SetId = Literal["A", "B", "C"]
+
+
 class TeamState(BaseModel):
+    # Previously committed idempotent replies predate the opening gate.
+    can_start: bool = True
     team_id: UUID
     display_name: str
     revision: Revision
@@ -117,6 +137,7 @@ class TeamState(BaseModel):
     evidence: list[Evidence]
     decisions: list[Decision]
     score: Score
+    final_report: FinalReport | None = None
 
 
 class Submission(Mutation):
@@ -148,17 +169,25 @@ class AssetGrant(BaseModel):
     expires_at: AwareDatetime
 
 
+BoardVisibility = Literal["hidden", "visible", "final_only"]
+
+
 class LeaderboardEntry(BaseModel):
     rank: Annotated[int, Field(ge=1)]
     team_handle: str
     total: Points
-    depth: str | None
+    depth: int
+    elapsed_ms: int
+    hints_used: int
+    completed: bool
 
 
 class Leaderboard(BaseModel):
     revision: Revision
     server_time: AwareDatetime
-    visibility: Literal["hidden", "visible", "final"]
+    visibility: BoardVisibility
+    accessible: bool
+    finalized: bool
     entries: list[LeaderboardEntry]
 
 
@@ -176,33 +205,4 @@ class StreamEvent(BaseModel):
     ]
     server_time: AwareDatetime
     revision: Revision | None
-
-
-class OrganiserCommand(Mutation):
-    action: Literal[
-        "create_teams",
-        "reassign_set",
-        "reset_team",
-        "unlock_round",
-        "pause_timer",
-        "resume_timer",
-        "extend_timer",
-        "freeze",
-        "unfreeze",
-        "revoke_session",
-    ]
-    team_id: UUID | None = None
-    reason: Annotated[str, Field(min_length=1, max_length=500)]
-    parameters: dict[str, JsonValue]
-
-
-class OrganiserResult(BaseModel):
-    revision: Revision
-    audit_id: UUID
-
-
-class OrganiserState(BaseModel):
-    revision: Revision
-    server_time: AwareDatetime
-    submissions_frozen: bool
-    teams: list[TeamState]
+    deadline_at: AwareDatetime | None = None

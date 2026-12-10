@@ -1,6 +1,6 @@
 # Reality Shift
 
-An investigative escape-room competition from the SSN ACM-W Student Chapter. The Phase 1 scaffold exposes health checks and a development connectivity screen. The planned gameplay API is available as a versioned contract.
+An investigative escape-room competition for individual participants from the SSN ACM-W Student Chapter. The backend includes the core game engine and an explicitly synthetic rehearsal pack for Sets A, B and C. See the [core engine handoff](docs/CORE_ENGINE.md) for provisioning, evaluator integration and private content.
 
 ## Local setup
 
@@ -36,6 +36,8 @@ curl -N http://127.0.0.1:8000/dev/stream
 
 ## Checks
 
+For PostgreSQL integration tests, set `TEST_DATABASE_URL` to a dedicated database whose name ends in `_test`. Use the environment or ignored `backend/.env.test`. Without it, only the database-independent tests run.
+
 ```sh
 (cd backend && .venv/bin/ruff check app migrations tests ../scripts)
 (cd backend && .venv/bin/pytest)
@@ -46,10 +48,10 @@ VITE_API_ORIGIN=https://api.example.com npm --prefix frontend run build
 ./scripts/contracts.sh
 ```
 
-For the Chromium end-to-end test, stop the frontend and backend dev processes first. Playwright starts them on ports 5173 and 8000. Leave PostgreSQL running with `backend/.env` configured.
+For the full Chromium rehearsal, configure a dedicated synthetic database and a fresh, closed event as described in [Organiser operations](docs/OPERATIONS.md#rehearsal). Playwright starts Vite and FastAPI on ports 5173 and 8000 by default. Use `PLAYWRIGHT_FRONTEND_PORT`, `PLAYWRIGHT_BACKEND_PORT`, `VITE_API_ORIGIN` and `CORS_ORIGINS` together to test on isolated ports.
 
 ```sh
-(cd frontend && npx playwright install chromium && npm run test:e2e)
+(cd frontend && npx playwright install chromium && npm run test:e2e -- --workers=1)
 ```
 
 ## Branches and deployment
@@ -60,7 +62,7 @@ For the Chromium end-to-end test, stop the frontend and backend dev processes fi
 git worktree add -b feature/round-1 ../reality-shift-round-1 preview
 ```
 
-Configure Vercel with root directory `frontend`, Node 24, and an HTTPS `VITE_API_ORIGIN` for each enabled environment. The static SPA calls Render directly. The build emits a CSP tied to that origin and omits source maps. Configure each stable frontend origin in Render's JSON `CORS_ORIGINS` array. Set `DATABASE_URL` to the PostgreSQL service connection string. The Render baseline uses one worker, an external database, manual deploys and the free web plan for initial smoke checks. Hosting plan, capacity and availability need event-day rehearsal. Deploy configuration is checked in for later use. [Vercel static configuration](https://vercel.com/docs/project-configuration/vercel-json) · [Render Blueprint reference](https://render.com/docs/blueprint-spec)
+Use the [hosting and release runbook](docs/HOSTING.md) for isolated synthetic staging, production pack delivery, migrations, pricing and rehearsals. The checked-in Render Blueprint describes synthetic staging.
 
 ## Contracts
 
@@ -69,3 +71,4 @@ Configure Vercel with root directory `frontend`, Node 24, and an HTTPS `VITE_API
 - [API contracts](docs/API_CONTRACTS.md)
 - [Puzzle lifecycle](docs/PUZZLE_CONTRACT.md)
 - [Workstream ownership and integration](docs/WORKSTREAMS.md)
+- [Organiser console and leaderboard rehearsal](docs/OPERATIONS.md)
