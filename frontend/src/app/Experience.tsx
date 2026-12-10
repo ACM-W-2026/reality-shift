@@ -36,7 +36,7 @@ export default function Experience() {
       setCode('')
     } catch (error) {
       setError(error instanceof ApiError && error.status === 401
-        ? 'Access denied. Verify your team code.'
+        ? 'Access denied. Verify your investigator access code.'
         : 'Authentication unavailable. Try again.')
     } finally {
       setBusy(false)
@@ -70,7 +70,7 @@ export default function Experience() {
         <p className="eyebrow hero-alert-line">
           <Typewriter text="THE TIMELINE HAS BEEN COMPROMISED." />
         </p>
-        <p className="tagline">Two realities. One convergence. Four rounds to decide their fate.</p>
+        <p className="tagline">One convergence. Four rounds to decide their fate.</p>
         <form className="login" onSubmit={submit}>
           <label htmlFor="team-code">Investigator access code</label>
           <input
@@ -89,7 +89,7 @@ export default function Experience() {
           </button>
           <p role="alert">{error}</p>
         </form>
-        <p className="eyebrow">EARTH-199999 × EARTH-838 // CLEARANCE GATE</p>
+        <p className="eyebrow">PROJECT MIRROR // CLEARANCE GATE</p>
         {import.meta.env.DEV && (
           <div className="dev-links">
             <Link to="/preview">Design preview (synthetic)</Link>

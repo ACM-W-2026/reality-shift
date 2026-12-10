@@ -1,6 +1,6 @@
 # Reality Shift
 
-An investigative escape-room competition from the SSN ACM-W Student Chapter. The backend includes the core game engine and an explicitly synthetic rehearsal pack for both sets. See the [core engine handoff](docs/CORE_ENGINE.md) for provisioning, evaluator integration and private content.
+An investigative escape-room competition for individual participants from the SSN ACM-W Student Chapter. The backend includes the core game engine and an explicitly synthetic rehearsal pack for Sets A, B and C. See the [core engine handoff](docs/CORE_ENGINE.md) for provisioning, evaluator integration and private content.
 
 ## Local setup
 
@@ -48,10 +48,10 @@ VITE_API_ORIGIN=https://api.example.com npm --prefix frontend run build
 ./scripts/contracts.sh
 ```
 
-For the Chromium end-to-end test, stop the frontend and backend dev processes first. Playwright starts them on ports 5173 and 8000. Leave PostgreSQL running with `backend/.env` configured.
+For the full Chromium rehearsal, configure a dedicated synthetic database and a fresh, closed event as described in [Organiser operations](docs/OPERATIONS.md#rehearsal). Playwright starts Vite and FastAPI on ports 5173 and 8000 by default. Use `PLAYWRIGHT_FRONTEND_PORT`, `PLAYWRIGHT_BACKEND_PORT`, `VITE_API_ORIGIN` and `CORS_ORIGINS` together to test on isolated ports.
 
 ```sh
-(cd frontend && npx playwright install chromium && npm run test:e2e)
+(cd frontend && npx playwright install chromium && npm run test:e2e -- --workers=1)
 ```
 
 ## Branches and deployment

@@ -75,12 +75,14 @@ jobs:
           EVENT_SLUG: ci-rehearsal
           ENABLE_SYNTHETIC: 'true'
           REHEARSAL_TEAM_FILE: ${{ github.workspace }}/backend/private/ci-team.json
+          REHEARSAL_MOBILE_TEAM_FILE: ${{ github.workspace }}/backend/private/ci-participant-c.json
           REHEARSAL_ORGANISER_FILE: ${{ github.workspace }}/backend/private/ci-organiser.json
         run: |
           (cd ../backend
            mkdir -m 700 -p private
            .venv/bin/python -m app.engine.provision start
-           .venv/bin/python -m app.engine.provision team --name 'CI Rehearsal' --set A --out "$REHEARSAL_TEAM_FILE"
+           .venv/bin/python -m app.engine.provision participant --name 'CI Rehearsal' --set A --out "$REHEARSAL_TEAM_FILE"
+           .venv/bin/python -m app.engine.provision participant --name 'CI Mobile Rehearsal' --set C --out "$REHEARSAL_MOBILE_TEAM_FILE"
            .venv/bin/python -m app.engine.provision organiser --username ci-operations --out "$REHEARSAL_ORGANISER_FILE")
           npx playwright install --with-deps chromium
-          npm run test:e2e
+          npm run test:e2e -- --workers=1

@@ -60,9 +60,9 @@ export function BoardView({ token, revoked, exit }: { token: string; revoked: ()
     {query.error ? <p role="alert" className="rs-board-empty">Standings unavailable. <button onClick={refresh}>Retry</button></p>
       : !data ? <p className="rs-board-empty">Connecting to standings…</p>
       : !data.accessible ? <p className="rs-board-empty">{data.visibility === 'final_only' ? 'Standings will appear after the event is finalized.' : 'Standings are currently hidden.'}</p>
-      : entries.length === 0 ? <p className="rs-board-empty">Standings will appear once teams begin.</p>
+      : entries.length === 0 ? <p className="rs-board-empty">Standings will appear once participants begin.</p>
       : <div className="rs-board-scroll" role="region" aria-label="Leaderboard standings" tabIndex={0}><table>
-        <thead><tr><th scope="col">Rank</th><th scope="col">Team</th><th scope="col">Score</th><th scope="col">Dive depth</th><th scope="col">Elapsed</th><th scope="col">Hints</th></tr></thead>
+        <thead><tr><th scope="col">Rank</th><th scope="col">Investigator</th><th scope="col">Score</th><th scope="col">Dive depth</th><th scope="col">Elapsed</th><th scope="col">Hints</th></tr></thead>
         <tbody>{entries.slice(activePage * PAGE_SIZE, (activePage + 1) * PAGE_SIZE).map(entry =>
           <tr key={entry.rank} data-podium={entry.rank <= 3}>
             <td className="rs-board-rank">{String(entry.rank).padStart(2, '0')}</td>

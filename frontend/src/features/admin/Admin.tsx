@@ -26,7 +26,7 @@ function needsAttention(team: Team) {
   return team.puzzle_status === 'exhausted' || team.timer?.status === 'expired' || team.recent_failed_attempts >= 3
 }
 
-function TeamTable({ state, open }: { state: State; open: (draft: Draft) => void }) {
+function TeamTable({ state, open, credentialsPending }: { state: State; open: (draft: Draft) => void; credentialsPending: boolean }) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
   const [set, setSet] = useState('all')
@@ -38,36 +38,37 @@ function TeamTable({ state, open }: { state: State; open: (draft: Draft) => void
   ).sort((a, b) => Number(needsAttention(b)) - Number(needsAttention(a)))
   const now = Date.parse(state.server_time)
   return <section className="ops-panel" aria-labelledby="ops-team-heading">
-    <div className="ops-panel-header"><div><h2 id="ops-team-heading">Team progress</h2><p>{ordered.length} of {state.registered} teams</p></div>
+    <div className="ops-panel-header"><div><h2 id="ops-team-heading">Participant progress</h2><p>{ordered.length} of {state.registered} participants</p></div>
       <div className="ops-filters">
-        <label><span>Search teams</span><input type="search" placeholder="Team name" value={search} onChange={event => setSearch(event.target.value)}/></label>
+        <label><span>Search participants</span><input type="search" placeholder="Participant name" value={search} onChange={event => setSearch(event.target.value)}/></label>
         <label><span>Status</span><select value={filter} onChange={event => setFilter(event.target.value)}>
-          <option value="all">All teams</option><option value="attention">Needs attention</option>
+          <option value="all">All participants</option><option value="attention">Needs attention</option>
           <option value="registered">Registered</option><option value="active">Active</option><option value="completed">Completed</option>
         </select></label>
         <label><span>Set</span><select value={set} onChange={event => setSet(event.target.value)}>
-          <option value="all">Both sets</option><option>A</option><option>B</option>
+          <option value="all">All sets</option><option>A</option><option>B</option><option>C</option>
         </select></label>
       </div>
     </div>
-    <div className="ops-table-scroll" tabIndex={0} role="region" aria-label="Team progress table"><table>
-      <thead><tr><th scope="col">Team</th><th scope="col">Progress</th><th scope="col">Score</th>
+    <div className="ops-table-scroll" tabIndex={0} role="region" aria-label="Participant progress table"><table>
+      <thead><tr><th scope="col">Participant</th><th scope="col">Progress</th><th scope="col">Score</th>
         <th scope="col">Attempts</th><th scope="col">Hints</th><th scope="col">Assists</th><th scope="col">Timer</th>
         <th scope="col">Session</th><th scope="col">Last activity</th><th scope="col">Controls</th></tr></thead>
       <tbody>{ordered.map(team => {
         const choices = [
-          !state.finalized_at && team.phase === 'registered' && 'reassign_set',
+          !state.finalized_at && !team.assignment_locked && 'reassign_set',
           !state.finalized_at && (team.timer?.status === 'running' ? 'pause_timer' : team.timer?.status === 'paused' && 'resume_timer'),
           !state.finalized_at && team.timer && team.timer.status !== 'idle' && 'extend_timer',
-          !state.finalized_at && team.puzzle_id && 'recover_puzzle',
-          !state.finalized_at && team.round_id && team.round_id !== 'r4' && 'unlock_round',
+          !state.finalized_at && state.opened_at && team.puzzle_id && 'recover_puzzle',
+          !state.finalized_at && state.opened_at && team.round_id && team.round_id !== 'r4' && 'unlock_round',
           team.session_active && 'revoke_session',
+          !credentialsPending && 'rotate_access_code',
           !state.finalized_at && 'reset_team',
         ].filter((action): action is string => typeof action === 'string')
         return <TeamRows key={team.team_id} team={team} now={now} choices={choices}
           expanded={selected === team.team_id} toggle={() => select(selected === team.team_id ? undefined : team.team_id)}
           open={open}/>
-      })}{!ordered.length && <tr><td colSpan={10}>No matching teams.</td></tr>}</tbody>
+      })}{!ordered.length && <tr><td colSpan={10}>No matching participants.</td></tr>}</tbody>
     </table></div>
   </section>
 }
@@ -150,7 +151,7 @@ function Standings({ token }: { token: string }) {
     </div></div>
     {query.error && <p className="ops-error ops-panel-body" role="alert">{query.error.message}</p>}
     <div className="ops-table-scroll" role="region" tabIndex={0} aria-label="Organiser standings">
-      <table><thead><tr><th scope="col">Rank</th><th scope="col">Team</th><th scope="col">Score</th>
+      <table><thead><tr><th scope="col">Rank</th><th scope="col">Participant</th><th scope="col">Score</th>
         <th scope="col">Dive depth</th><th scope="col">Elapsed</th><th scope="col">Hints</th><th scope="col">Progress</th></tr></thead>
         <tbody>{data?.entries.map(row => <tr key={row.rank}>
           <td>{row.rank}</td><th scope="row">{row.team_handle}</th><td className="ops-score">{row.total}</td>
@@ -201,17 +202,17 @@ function CredentialDelivery({ credentials, dismiss }: {
   credentials: NonNullable<Result['credentials']>; dismiss: () => void
 }) {
   function exportCsv() {
-    const body = ['team_id,display_name,set_id,code', ...credentials.map(row =>
+    const body = ['participant_id,display_name,set_id,code', ...credentials.map(row =>
       [row.team_id, row.display_name, row.set_id, row.code].map(csvCell).join(','))].join('\r\n')
-    downloadBlob('reality-shift-team-credentials.csv', new Blob([body], { type: 'text/csv;charset=utf-8' }))
+    downloadBlob('reality-shift-participant-credentials.csv', new Blob([body], { type: 'text/csv;charset=utf-8' }))
   }
   return <section className="ops-panel ops-delivery" aria-labelledby="ops-delivery-heading">
-    <div className="ops-panel-header"><div><h2 id="ops-delivery-heading">One-time team credentials</h2>
+    <div className="ops-panel-header"><div><h2 id="ops-delivery-heading">One-time participant credentials</h2>
       <p>Save and distribute these codes privately before dismissing this panel or leaving the console.</p></div>
       <div className="ops-actions"><button className="ops-primary" onClick={exportCsv}>Download credentials CSV</button>
         <button onClick={dismiss}>Dismiss codes</button></div></div>
-    <div className="ops-table-scroll" tabIndex={0} role="region" aria-label="New team credentials"><table>
-      <thead><tr><th scope="col">Team</th><th scope="col">Set</th><th scope="col">Code</th></tr></thead>
+    <div className="ops-table-scroll" tabIndex={0} role="region" aria-label="New participant credentials"><table>
+      <thead><tr><th scope="col">Participant</th><th scope="col">Set</th><th scope="col">Code</th></tr></thead>
       <tbody>{credentials.map(row => <tr key={row.team_id}><th scope="row">{row.display_name}</th><td>{row.set_id}</td><td><code>{row.code}</code></td></tr>)}</tbody>
     </table></div>
   </section>
@@ -261,7 +262,7 @@ function Console({ token, leave }: { token: string; leave: () => void }) {
       pending.current = undefined
       if (result.credentials?.length) setCredentials(result.credentials)
       setFeedback(result.delivery_already_consumed
-        ? 'Teams were created. Their initial delivery response cannot be repeated.'
+        ? 'The command was applied. If the code was lost, replace it from the participant’s controls.'
         : `${selected.label} applied.`)
       setDraft(undefined)
       refresh()
@@ -272,7 +273,7 @@ function Console({ token, leave }: { token: string; leave: () => void }) {
         if (error.status === 409) {
           refresh()
           if (error.code === 'stale_revision') {
-            throw new Error('The snapshot changed. Close this dialog, review the updated team, and try again.', { cause: error })
+            throw new Error('The snapshot changed. Close this dialog, review the updated participant, and try again.', { cause: error })
           }
         }
       }
@@ -326,14 +327,17 @@ function Console({ token, leave }: { token: string; leave: () => void }) {
       {state && <>
         <div className="ops-stats">
           {[
-            ['Registered teams', state.registered], ['Active teams', state.active], ['Completed teams', state.completed],
+            ['Registered', state.registered], ['Ready in lobby', state.ready], ['Signed in', state.signed_in],
+            ['Investigating', state.active], ['Completed', state.completed],
             ['Need attention', attention], ['Pending reviews', state.pending_reviews],
           ].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
         </div>
         <section className="ops-event" aria-label="Event controls">
-          <div><strong>{state.finalized_at ? 'Results finalized' : state.submissions_frozen ? 'Submissions frozen' : 'Submissions open'}</strong>
+          <div><strong>{state.finalized_at ? 'Results finalized' : state.submissions_frozen ? 'Submissions frozen' : state.opened_at ? 'Investigation open' : 'Lobby open · Gameplay closed'}</strong>
             <p>Leaderboard · {visibilityNames[state.visibility]}</p></div>
           <div className="ops-actions">
+            {!state.opened_at && !state.finalized_at && <button className="ops-primary"
+              onClick={() => setDraft({ action: 'open_event', label: titles.open_event })}>Open investigation</button>}
             {!state.finalized_at && <button className={state.submissions_frozen ? 'ops-primary' : 'ops-danger'}
               onClick={() => { const action = state.submissions_frozen ? 'unfreeze' : 'freeze'; setDraft({ action, label: titles[action] }) }}>{state.submissions_frozen ? 'Unfreeze submissions' : 'Freeze submissions'}</button>}
             <button onClick={() => setDraft({ action: 'set_visibility', label: titles.set_visibility })}>Board visibility</button>
@@ -346,15 +350,15 @@ function Console({ token, leave }: { token: string; leave: () => void }) {
         {credentials?.length ? <CredentialDelivery credentials={credentials} dismiss={() => setCredentials(null)}/> : null}
         <nav className="ops-nav" aria-label="Console sections">
           <div className="ops-actions">
-            <button aria-current={tab === 'teams' ? 'page' : undefined} onClick={() => setTab('teams')}>Teams</button>
+            <button aria-current={tab === 'teams' ? 'page' : undefined} onClick={() => setTab('teams')}>Participants</button>
             <button aria-current={tab === 'reviews' ? 'page' : undefined} onClick={() => setTab('reviews')}>Review queue <span>{state.pending_reviews}</span></button>
             <button aria-current={tab === 'standings' ? 'page' : undefined} onClick={() => setTab('standings')}>Standings</button>
             <button aria-current={tab === 'policy' ? 'page' : undefined} onClick={() => setTab('policy')}>Event policy</button>
           </div>
-          {!state.finalized_at && <button className="ops-primary" disabled={!!credentials?.length} onClick={() => setDraft({ action: 'create_teams', label: titles.create_teams })}>+ Create teams</button>}
+          {!state.finalized_at && <button className="ops-primary" disabled={!!credentials?.length} onClick={() => setDraft({ action: 'create_teams', label: titles.create_teams })}>+ Create participants</button>}
         </nav>
         <div className="ops-grid">
-          {tab === 'teams' && <TeamTable state={state} open={setDraft}/>}
+          {tab === 'teams' && <TeamTable state={state} open={setDraft} credentialsPending={!!credentials?.length}/>}
           {tab === 'reviews' && <ReviewQueue token={token} state={state} open={setDraft}/>}
           {tab === 'standings' && <Standings token={token}/>}
           {tab === 'policy' && <Policy state={state}/>}

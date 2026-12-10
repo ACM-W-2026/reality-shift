@@ -71,7 +71,7 @@ def test_roles_and_create_credentials_once(
     result = ok(client.post(f"{API}/organiser/actions", headers=organiser, json=body))
     first, second = result["credentials"]
     assert first["display_name"] == "Meridian"
-    assert first["set_id"] == second["set_id"] == "B"
+    assert (first["set_id"], second["set_id"]) == ("C", "B")
     assert first["code"] != second["code"]
     assert (
         client.post(f"{API}/organiser/actions", headers=team, json=body).status_code
@@ -462,3 +462,112 @@ def test_review_rejection_and_reset_keep_original_answers(
         assert history[0]["id"] == str(review_ids[index])
         assert history[0]["answer"] == {"response": f"synthetic-{index}"}
         assert history[0]["points_delta"] == history[0]["depth_delta"] == 0
+
+
+def test_closed_lobby_isolation_code_replacement_and_set_lock(
+    event_factory,
+    command_body,
+):
+    from fastapi.testclient import TestClient
+
+    from app.engine.provision import provision_organiser
+    from app.main import create_app
+
+    settings, engine = event_factory(opened=False)
+    with Session(engine) as db, db.begin():
+        event = db.scalar(select(Event).where(Event.slug == settings.event_slug))
+        actor, password = provision_organiser(db, event, "ops", "organiser")
+        account = {"username": actor.username, "password": password}
+
+    def sign_in(client, credential):
+        response = client.post(f"{API}/auth/team", json={"code": credential["code"]})
+        return {"Authorization": "Bearer " + ok(response)["access_token"]}
+
+    with TestClient(create_app(settings)) as client:
+        token = ok(client.post(f"{API}/auth/organiser", json=account))["access_token"]
+        organiser = {"Authorization": "Bearer " + token}
+        roster = apply(
+            client,
+            organiser,
+            command_body,
+            "create_teams",
+            teams=[{"display_name": f"Investigator {i}"} for i in range(6)],
+        )["credentials"]
+        assert [item["set_id"] for item in roster] == list("ABCABC")
+        assert len({item["code"] for item in roster}) == 6
+        first, other = roster[2], roster[1]
+        headers = sign_in(client, first)
+        other_headers = sign_in(client, other)
+
+        def state(headers):
+            return ok(client.get(f"{API}/state", headers=headers))
+
+        assert state(headers)["phase"] == "lobby"
+        assert not state(headers)["can_start"]
+        assert state(headers)["round_timer"]["status"] == "idle"
+        assert snapshot(client, organiser)["ready"] == 2
+        start = f"{API}/puzzles/wordle/start"
+        request = command_body(state(headers)["revision"])
+        blocked = client.post(start, headers=headers, json=request)
+        assert blocked.status_code == 409
+        assert blocked.json()["error"]["code"] == "event_closed"
+        assert state(headers)["revision"] == request["expected_revision"]
+
+        apply(client, organiser, command_body, "open_event")
+        assert state(headers)["can_start"]
+        assert state(headers)["round_timer"]["status"] == "idle"
+        started = ok(client.post(start, headers=headers, json=request))
+        assert started["round_timer"]["status"] == "running"
+        data = started["question"]["payload"]["operands"]
+        solved = ok(
+            client.post(
+                f"{API}/puzzles/wordle/submissions",
+                headers=headers,
+                json=command_body(
+                    started["revision"], step_id="sum", answer={"answer": sum(data)}
+                ),
+            )
+        )["state"]
+        assert solved["score"]["total"] == 16 and solved["evidence"]
+        waiting = state(other_headers)
+        assert waiting["phase"] == "lobby"
+        assert waiting["score"]["total"] == 0 and waiting["evidence"] == []
+        assert waiting["decisions"] == [] and waiting["round_timer"]["status"] == "idle"
+
+        rotate = action_body(
+            client, organiser, command_body, "rotate_access_code", first["team_id"]
+        )
+        replacement = ok(
+            client.post(f"{API}/organiser/actions", headers=organiser, json=rotate)
+        )
+        (new_code,) = replacement["credentials"]
+        assert new_code["set_id"] == "C" and new_code["code"] != first["code"]
+        replay = ok(
+            client.post(f"{API}/organiser/actions", headers=organiser, json=rotate)
+        )
+        assert replay["delivery_already_consumed"] and replay["credentials"] is None
+        assert client.get(f"{API}/state", headers=headers).status_code == 401
+        assert (
+            client.post(f"{API}/auth/team", json={"code": first["code"]}).status_code
+            == 401
+        )
+        recovered = state(sign_in(client, new_code))
+        assert recovered["phase"] == "investigating"
+        for field in ("team_id", "score", "evidence", "decisions", "round_timer"):
+            assert recovered[field] == solved[field]
+
+        apply(client, organiser, command_body, "reset_team", first["team_id"])
+        change = action_body(
+            client,
+            organiser,
+            command_body,
+            "reassign_set",
+            first["team_id"],
+            set_id="A",
+        )
+        denied = client.post(f"{API}/organiser/actions", headers=organiser, json=change)
+        assert (
+            denied.status_code == 409
+            and denied.json()["error"]["code"] == "team_started"
+        )
+        assert state(other_headers)["revision"] == waiting["revision"]

@@ -365,7 +365,7 @@ export interface components {
              * Set Id
              * @enum {string}
              */
-            set_id: "A" | "B";
+            set_id: "A" | "B" | "C";
             /**
              * Team Id
              * Format: uuid
@@ -437,7 +437,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            action: "finalize" | "freeze" | "unfreeze";
+            action: "finalize" | "freeze" | "open_event" | "unfreeze";
             /**
              * Confirmed
              * @constant
@@ -620,9 +620,13 @@ export interface components {
             errors: components["schemas"]["Activity"][];
             /** Finalized At */
             finalized_at: string | null;
+            /** Opened At */
+            opened_at: string | null;
             /** Pending Reviews */
             pending_reviews: number;
             policy: components["schemas"]["EventPolicy"];
+            /** Ready */
+            ready: number;
             /** Registered */
             registered: number;
             /** Revision */
@@ -632,6 +636,8 @@ export interface components {
              * Format: date-time
              */
             server_time: string;
+            /** Signed In */
+            signed_in: number;
             /** Submissions Frozen */
             submissions_frozen: boolean;
             /** Teams */
@@ -863,7 +869,7 @@ export interface components {
              * Set Id
              * @enum {string}
              */
-            set_id: "A" | "B";
+            set_id: "A" | "B" | "C";
         };
         /** StreamEvent */
         StreamEvent: {
@@ -939,7 +945,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            action: "pause_timer" | "recover_puzzle" | "reset_team" | "resume_timer" | "revoke_session";
+            action: "pause_timer" | "recover_puzzle" | "reset_team" | "resume_timer" | "revoke_session" | "rotate_access_code";
             /**
              * Confirmed
              * @constant
@@ -968,7 +974,7 @@ export interface components {
             /** Display Name */
             display_name: string;
             /** Set Id */
-            set_id?: ("A" | "B") | null;
+            set_id?: ("A" | "B" | "C") | null;
         };
         /** TeamLogin */
         TeamLogin: {
@@ -982,6 +988,8 @@ export interface components {
         };
         /** TeamMonitor */
         TeamMonitor: {
+            /** Assignment Locked */
+            assignment_locked: boolean;
             /** Assistance */
             assistance: number;
             /** Attempts */
@@ -1015,7 +1023,7 @@ export interface components {
              * Set Id
              * @enum {string}
              */
-            set_id: "A" | "B";
+            set_id: "A" | "B" | "C";
             /**
              * Stream Connected
              * @default false
@@ -1030,6 +1038,11 @@ export interface components {
         };
         /** TeamState */
         TeamState: {
+            /**
+             * Can Start
+             * @default true
+             */
+            can_start: boolean;
             /** Decisions */
             decisions: components["schemas"]["Decision"][];
             /** Display Name */

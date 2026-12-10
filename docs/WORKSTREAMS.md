@@ -21,7 +21,7 @@ Individual puzzle owners keep registrations in feature-owned modules and coordin
 1. Lock IDs, state model, command semantics, event-policy schema and private pack format. Build core auth, persistence, progress/recovery and evaluator registration against synthetic data.
 2. In parallel, build shell, puzzle views/evaluators, and private asset packs using the stable contract. Operations starts read projections and streams after session interfaces are agreed.
 3. Integrate R1 through R4 in dependency order. Verify each evidence handoff and recovery path before stitching the next round. Wire organiser actions and leaderboard around committed state.
-4. Check both sets and all branch histories, run load and abuse rehearsals, and fix event blockers before approving release from preview to main.
+4. Check all three sets and all branch histories, run load and abuse rehearsals, and fix event blockers before approving release from preview to main.
 
 The exact frontend entry points are listed below. Each owner also has its matching backend evaluator files and round test directory from the table above. Shared loader and registry changes are needed only for new puzzle IDs. Coordinate any changes to evidence handoff fields with the adjacent round and content owners before merging.
 

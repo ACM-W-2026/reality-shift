@@ -20,6 +20,7 @@ ROUNDS: dict[RoundId, tuple[Puzzle, ...]] = {
         Puzzle("evidence-seal", 6),
     ),
 }
+SET_IDS = ("A", "B", "C")
 ROUND_IDS = tuple(ROUNDS)
 PUZZLES = {puzzle.id: puzzle for puzzles in ROUNDS.values() for puzzle in puzzles}
 CHOICES = {

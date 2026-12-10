@@ -13,6 +13,7 @@ from app.schemas.game import (
     PuzzleStatus,
     Revision,
     RoundId,
+    SetId,
     Timer,
 )
 from app.schemas.policy import EventPolicy
@@ -20,7 +21,6 @@ from app.schemas.policy import EventPolicy
 Name = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
 ]
-SetId = Literal["A", "B"]
 TeamPhase = Literal["registered", "active", "completed"]
 ReviewStatus = Literal["pending", "approved", "rejected", "voided"]
 
@@ -69,7 +69,7 @@ class CreateCommand(Command):
 
 
 class EventCommand(Command):
-    action: Literal["freeze", "unfreeze", "finalize"]
+    action: Literal["freeze", "unfreeze", "finalize", "open_event"]
     parameters: Input
 
 
@@ -85,7 +85,12 @@ class TeamCommand(Command):
 
 class TeamControl(TeamCommand):
     action: Literal[
-        "reset_team", "pause_timer", "resume_timer", "revoke_session", "recover_puzzle"
+        "reset_team",
+        "pause_timer",
+        "resume_timer",
+        "revoke_session",
+        "recover_puzzle",
+        "rotate_access_code",
     ]
     parameters: Input
 
@@ -152,6 +157,7 @@ class TeamMonitor(BaseModel):
     assistance: int
     timer: Timer | None
     last_activity: AwareDatetime | None
+    assignment_locked: bool
     session_active: bool
     stream_connected: bool = False
     recent_failed_attempts: int
@@ -166,12 +172,15 @@ class Activity(BaseModel):
 class OrganiserState(BaseModel):
     revision: Revision
     server_time: AwareDatetime
+    opened_at: AwareDatetime | None
     submissions_frozen: bool
     finalized_at: AwareDatetime | None
     visibility: BoardVisibility
     policy: EventPolicy
     teams: list[TeamMonitor]
     registered: int
+    ready: int
+    signed_in: int
     active: int
     completed: int
     pending_reviews: int

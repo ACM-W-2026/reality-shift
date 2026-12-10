@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import secrets
+from collections import Counter
 from pathlib import Path
 from uuid import uuid4
 
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import build_engine
 from app.core.settings import Settings
-from app.engine.catalog import PUZZLES, ROUND_IDS, ROUNDS
+from app.engine.catalog import PUZZLES, ROUND_IDS, ROUNDS, SET_IDS
 from app.engine.policies import REHEARSAL_POLICY
 from app.models import AuditEvent, Event, Organiser, PolicyVersion, Progress, Team
 from app.schemas.policy import EventPolicy, validate_policy
@@ -48,12 +49,25 @@ def start_event(db, slug, policy, pack):
     return event
 
 
-def provision_team(db, event, display_name, set_id):
-    if set_id not in {"A", "B"} or not 1 <= len(display_name.strip()) <= 100:
-        raise ValueError("Invalid team definition")
+def assignment_counts(db, event):
+    return Counter(db.scalars(select(Team.set_id).where(Team.event_id == event.id)))
+
+
+def balanced_set(counts):
+    return min(SET_IDS, key=counts.__getitem__)
+
+
+def new_access_code():
     code = secrets.token_urlsafe(32)
     while code.startswith("-"):
         code = secrets.token_urlsafe(32)
+    return code
+
+
+def provision_team(db, event, display_name, set_id):
+    if set_id not in SET_IDS or not 1 <= len(display_name.strip()) <= 100:
+        raise ValueError("Invalid participant definition")
+    code = new_access_code()
     team = Team(
         event_id=event.id,
         display_name=display_name.strip(),
@@ -116,9 +130,9 @@ def run():
         type=Path,
         help="Complete approved EventPolicy JSON; required for live events",
     )
-    team = commands.add_parser("team")
+    team = commands.add_parser("participant", aliases=["team"])
     team.add_argument("--name", required=True)
-    team.add_argument("--set", choices=("A", "B"), required=True)
+    team.add_argument("--set", choices=SET_IDS)
     team.add_argument("--out", type=Path, required=True)
     organiser = commands.add_parser("organiser")
     organiser.add_argument("--username", required=True)
@@ -158,7 +172,9 @@ def run():
                 start_event(db, settings.event_slug, policy, pack)
             else:
                 event = db.scalar(
-                    select(Event).where(Event.slug == settings.event_slug)
+                    select(Event)
+                    .where(Event.slug == settings.event_slug)
+                    .with_for_update()
                 )
                 if (
                     event is None
@@ -166,9 +182,14 @@ def run():
                     or event.synthetic != pack.synthetic
                 ):
                     raise ValueError("Event unavailable")
-                if args.action == "team":
-                    actor, secret = provision_team(db, event, args.name, args.set)
-                    output = {"team_id": str(actor.id), "code": secret}
+                if args.action in {"participant", "team"}:
+                    set_id = args.set or balanced_set(assignment_counts(db, event))
+                    actor, secret = provision_team(db, event, args.name, set_id)
+                    output = {
+                        "team_id": str(actor.id),
+                        "code": secret,
+                        "set_id": set_id,
+                    }
                 else:
                     actor, secret = provision_organiser(
                         db, event, args.username, args.role

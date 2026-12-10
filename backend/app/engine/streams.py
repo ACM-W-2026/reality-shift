@@ -134,9 +134,11 @@ async def stream_frames(request, bearer, sub, revision, deadline, expires_at):
                     # Non-team notices invalidate snapshots; team revisions are
                     # never reused as cross-team cursor values.
                     yield frame(audience, changed[audience], None, None)
-                elif notice.revision > revision:
+                elif notice.revision is not None and notice.revision > revision:
                     revision, deadline = notice.revision, notice.deadline_at
                     yield frame(audience, changed[audience], revision, deadline)
+                if notice.refresh_gate:
+                    yield frame(audience, changed[audience], None, None)
                 continue
         if now_utc() >= expires_at:
             break

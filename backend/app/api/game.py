@@ -95,10 +95,13 @@ def mutate(request, bearer, action, body, puzzle_id=None):
         if not deadline_expired:
             if body.expected_revision != team.revision:
                 raise conflict(
-                    "stale_revision", "Team state changed. Refresh before retrying."
+                    "stale_revision",
+                    "Your investigation changed. Refresh before retrying.",
                 )
             if team.paused_remaining_ms is not None or team.paused_step_ms is not None:
-                raise conflict("timer_paused", "An organiser paused this team.")
+                raise conflict(
+                    "timer_paused", "An organiser paused your investigation."
+                )
             if investigation.event.submissions_frozen:
                 raise conflict(
                     "event_frozen", "Participant commands are currently suspended."

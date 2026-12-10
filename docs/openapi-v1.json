@@ -150,7 +150,8 @@
           "set_id": {
             "enum": [
               "A",
-              "B"
+              "B",
+              "C"
             ],
             "title": "Set Id",
             "type": "string"
@@ -322,7 +323,8 @@
             "enum": [
               "freeze",
               "unfreeze",
-              "finalize"
+              "finalize",
+              "open_event"
             ],
             "title": "Action",
             "type": "string"
@@ -795,12 +797,28 @@
             ],
             "title": "Finalized At"
           },
+          "opened_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened At"
+          },
           "pending_reviews": {
             "title": "Pending Reviews",
             "type": "integer"
           },
           "policy": {
             "$ref": "#/components/schemas/EventPolicy"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "integer"
           },
           "registered": {
             "title": "Registered",
@@ -815,6 +833,10 @@
             "format": "date-time",
             "title": "Server Time",
             "type": "string"
+          },
+          "signed_in": {
+            "title": "Signed In",
+            "type": "integer"
           },
           "submissions_frozen": {
             "title": "Submissions Frozen",
@@ -840,12 +862,15 @@
         "required": [
           "revision",
           "server_time",
+          "opened_at",
           "submissions_frozen",
           "finalized_at",
           "visibility",
           "policy",
           "teams",
           "registered",
+          "ready",
+          "signed_in",
           "active",
           "completed",
           "pending_reviews",
@@ -1397,7 +1422,8 @@
           "set_id": {
             "enum": [
               "A",
-              "B"
+              "B",
+              "C"
             ],
             "title": "Set Id",
             "type": "string"
@@ -1572,7 +1598,8 @@
               "pause_timer",
               "resume_timer",
               "revoke_session",
-              "recover_puzzle"
+              "recover_puzzle",
+              "rotate_access_code"
             ],
             "title": "Action",
             "type": "string"
@@ -1639,7 +1666,8 @@
               {
                 "enum": [
                   "A",
-                  "B"
+                  "B",
+                  "C"
                 ],
                 "type": "string"
               },
@@ -1679,6 +1707,10 @@
       },
       "TeamMonitor": {
         "properties": {
+          "assignment_locked": {
+            "title": "Assignment Locked",
+            "type": "boolean"
+          },
           "assistance": {
             "title": "Assistance",
             "type": "integer"
@@ -1797,7 +1829,8 @@
           "set_id": {
             "enum": [
               "A",
-              "B"
+              "B",
+              "C"
             ],
             "title": "Set Id",
             "type": "string"
@@ -1838,6 +1871,7 @@
           "assistance",
           "timer",
           "last_activity",
+          "assignment_locked",
           "session_active",
           "recent_failed_attempts"
         ],
@@ -1846,6 +1880,11 @@
       },
       "TeamState": {
         "properties": {
+          "can_start": {
+            "default": true,
+            "title": "Can Start",
+            "type": "boolean"
+          },
           "decisions": {
             "items": {
               "$ref": "#/components/schemas/Decision"
@@ -3032,6 +3071,7 @@
                     "extend_timer": "#/components/schemas/ExtendCommand",
                     "finalize": "#/components/schemas/EventCommand",
                     "freeze": "#/components/schemas/EventCommand",
+                    "open_event": "#/components/schemas/EventCommand",
                     "pause_timer": "#/components/schemas/TeamControl",
                     "reassign_set": "#/components/schemas/ReassignCommand",
                     "recover_puzzle": "#/components/schemas/TeamControl",
@@ -3039,6 +3079,7 @@
                     "reset_team": "#/components/schemas/TeamControl",
                     "resume_timer": "#/components/schemas/TeamControl",
                     "revoke_session": "#/components/schemas/TeamControl",
+                    "rotate_access_code": "#/components/schemas/TeamControl",
                     "set_visibility": "#/components/schemas/VisibilityCommand",
                     "unfreeze": "#/components/schemas/EventCommand",
                     "unlock_round": "#/components/schemas/UnlockCommand"

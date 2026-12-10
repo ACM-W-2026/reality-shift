@@ -14,22 +14,25 @@ export type Draft = {
 }
 
 export const titles: Record<string, string> = {
-  create_teams: 'Create teams', freeze: 'Freeze submissions', unfreeze: 'Unfreeze submissions',
+  create_teams: 'Create participants', open_event: 'Open investigation',
+  rotate_access_code: 'Replace access code', freeze: 'Freeze submissions', unfreeze: 'Unfreeze submissions',
   set_visibility: 'Set leaderboard visibility', finalize: 'Finalize results',
   pause_timer: 'Pause timer', resume_timer: 'Resume timer', extend_timer: 'Extend timer',
-  recover_puzzle: 'Recover current puzzle', unlock_round: 'Unlock next round', reset_team: 'Reset team',
+  recover_puzzle: 'Recover current puzzle', unlock_round: 'Unlock next round', reset_team: 'Reset participant',
   revoke_session: 'Revoke session', reassign_set: 'Reassign set', approve_review: 'Approve answer',
   reject_review: 'Reject answer',
 }
 
 const notes: Record<string, string> = {
-  create_teams: 'Enter one team per line. Append | A or | B to assign a set explicitly. The server balances teams without a set. Codes appear once, immediately after creation.',
+  create_teams: 'Enter one participant per line. Append | A, | B or | C to assign a set explicitly. The server balances participants without a set. Codes appear once, immediately after creation.',
+  open_event: 'Allows each participant to begin independently. Their timer starts when they start the first puzzle.',
+  rotate_access_code: 'Issues a new code and ends existing sessions for this participant. Their set and investigation progress are preserved.',
   freeze: 'Participant commands will be suspended. Running timers continue under the event policy.',
-  finalize: 'Locks scoring and enables the final CSV. All started teams must finish and all pending reviews must be resolved.',
-  reset_team: 'Clears this team’s current progress, scores and evidence, and disconnects its session. The original team code remains valid. Review history is retained.',
+  finalize: 'Locks scoring and enables the final CSV. All started participants must finish and all pending reviews must be resolved.',
+  reset_team: 'Clears this participant’s current progress, scores and evidence, and disconnects its session. The original access code remains valid. Review history is retained.',
   recover_puzzle: 'Applies the event’s assistance policy and releases the current puzzle’s recovery evidence.',
   unlock_round: 'Recovers unfinished puzzles in this round and records the selected narrative decision before advancing.',
-  revoke_session: 'Disconnects the current team session. The team can sign in again with its existing code.',
+  revoke_session: 'Disconnects the current participant session. The participant can sign in again with its existing code.',
 }
 const next: Record<string, [string, string[]]> = {
   r1: ['r2', ['original', 'divergent']],
@@ -41,12 +44,12 @@ function parameters(draft: Draft, values: FormData): Record<string, unknown> {
   switch (draft.action) {
     case 'create_teams': {
       const lines = String(values.get('teams')).split('\n').map(line => line.trim()).filter(Boolean)
-      if (lines.length < 1 || lines.length > 100) throw new Error('Enter between 1 and 100 team names.')
+      if (lines.length < 1 || lines.length > 100) throw new Error('Enter between 1 and 100 participant names.')
       return { teams: lines.map(line => {
         const parts = line.split('|').map(part => part.trim())
         const [display_name, set] = parts
-        if (parts.length > 2 || !display_name || display_name.length > 100 || (set && !['A', 'B'].includes(set))) {
-          throw new Error('Use a team name of up to 100 characters and an optional | A or | B.')
+        if (parts.length > 2 || !display_name || display_name.length > 100 || (set && !['A', 'B', 'C'].includes(set))) {
+          throw new Error('Use a participant name of up to 100 characters and an optional | A, | B or | C.')
         }
         return { display_name, set_id: set || null }
       }) }
@@ -92,12 +95,12 @@ export function CommandDialog({ draft, state, close, run }: {
       <h2 id="ops-command-title">{title}</h2>
       {team && <p>{team.display_name} · Set {team.set_id}</p>}
       {notes[action] && <p>{notes[action]}</p>}
-      {action === 'create_teams' && <label>Team names<textarea required rows={6} name="teams" placeholder={'Team Meridian | A\nTeam Parallax'}/></label>}
+      {action === 'create_teams' && <label>Participant names<textarea required rows={6} name="teams" placeholder={'Alex | C\nSam'}/></label>}
       {action === 'set_visibility' && <label>Visibility<select name="visibility" defaultValue={state.visibility}>
         <option value="hidden">Hidden</option><option value="visible">Visible during gameplay</option>
         <option value="final_only">Visible after finalization</option>
       </select></label>}
-      {action === 'reassign_set' && <label>New set<select name="set_id" defaultValue={team?.set_id === 'A' ? 'B' : 'A'}><option>A</option><option>B</option></select></label>}
+      {action === 'reassign_set' && <label>New set<select name="set_id" defaultValue={team?.set_id === 'A' ? 'B' : 'A'}>{['A', 'B', 'C'].filter(set => set !== team?.set_id).map(set => <option key={set}>{set}</option>)}</select></label>}
       {action === 'extend_timer' && <label>Additional seconds<input type="number" name="extension" min={1} max={86400} required defaultValue={60}/></label>}
       {action === 'unlock_round' && team?.round_id && <label>Decision for {team.round_id.toUpperCase()}<select name="choice" required defaultValue="">
         <option value="" disabled>Select a decision</option>
