@@ -1,0 +1,161 @@
+import { lazy, Suspense, useCallback, useState } from 'react'
+import { Dialog, PuzzleHeading, StateMessage } from '../../components/Workspace'
+import { puzzleComponent } from '../puzzles/registry'
+import { saveEvidence } from './commands'
+import type { Submission, SubmissionResult, TeamState } from './commands'
+import { decisions, rounds } from './catalog'
+import { Briefing, Results, RoundIntro, Workspace } from './Workspace'
+
+const Rehearsal = import.meta.env.DEV ? lazy(() => import('../puzzles/Rehearsal')) : null
+type Choice = TeamState['decisions'][number]['choice']
+const perspectives: Record<Choice, string> = {
+  original: 'Chronological reference index', divergent: 'Divergence reference index',
+  isolate: 'Quarantine report', retain: 'Unified archive report',
+  source: 'Provenance-oriented evidence map', content: 'Findings-oriented evidence map',
+}
+type Panel = 'hints' | 'assistance'
+
+interface Props {
+  state: TeamState
+  status: string
+  clockOffset: number
+  onRefresh: () => void
+  onStart: (id: TeamState['progress'][number]['puzzle_id']) => Promise<void>
+  onDecision: (choice: Choice) => Promise<void>
+  onAction: (action: Panel) => Promise<string>
+  onSubmit: (answer: Submission['answer']) => Promise<SubmissionResult>
+  onAsset: (id: string) => Promise<Blob>
+  onLogout: () => Promise<void>
+}
+
+export default function LiveWorkspace({
+  state, status, clockOffset, onRefresh, onStart, onDecision, onAction, onSubmit, onAsset, onLogout,
+}: Props) {
+  const [seen, setSeen] = useState<string[]>([])
+  const [selection, setSelection] = useState<{ round: string; choice: Choice }>()
+  const [panel, setPanel] = useState<Panel>()
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const close = useCallback(() => setPanel(undefined), [])
+  const round = rounds.find(round => round.id === state.round_id)
+  const question = state.question
+  const progress = state.progress.find(item => item.puzzle_id === question?.puzzle_id)
+  const available = state.progress.find(item => item.status === 'available')
+  const decision = state.pending_decision
+  const selected = selection?.round === decision?.round_id ? selection?.choice : undefined
+  const perspective = state.decisions.at(-1)
+  const Module = question && (Rehearsal && question.step_id === 'sum' && question.payload.rehearsal === true
+    ? Rehearsal : puzzleComponent(question.puzzle_id))
+
+  const download = async (id: string) => saveEvidence(id, await onAsset(id))
+  async function run(operation: () => Promise<void>) {
+    setBusy(true)
+    setError('')
+    try { await operation() }
+    catch (error) { setError(error instanceof Error ? error.message : 'Request failed') }
+    finally { setBusy(false) }
+  }
+  const exit = () => void run(onLogout)
+
+  if (state.phase === 'completed') {
+    return <Results score={state.score.total} evidence={state.evidence.map(record => (
+        <details>
+          <summary>{record.title}</summary>
+          <p>{record.summary}</p>
+          {record.asset_ids.map(id => (
+            <button key={id} disabled={busy} onClick={() => void run(() => download(id))}>Download {id}</button>
+          ))}
+        </details>
+      ))}
+      onExit={exit}>
+      {state.final_report && <>
+        <p>Accusation outcome {state.final_report.accusation_outcome}</p>
+        {state.final_report.deep_dive_depth != null && <p>Deep Dive depth {state.final_report.deep_dive_depth}</p>}
+      </>}
+      <p>MARVEL / {state.score.marvel} · CS / {state.score.computer_science}</p>
+      {state.decisions.map(record => <p key={record.round_id}>{decisions[record.choice]}</p>)}
+      <p role="alert">{error}</p>
+    </Results>
+  }
+  if (!round) {
+    return <Briefing onNext={onRefresh} label="Refresh mission status"
+      note="Waiting for the organiser to open the investigation.">
+      <button disabled={busy} onClick={exit}>Exit</button>
+      <p role="alert">{error}</p>
+    </Briefing>
+  }
+  if (!seen.includes(round.id) && !question && !state.pending_decision
+    && (!state.round_timer || state.round_timer.status === 'idle') && !panel) {
+    return <RoundIntro round={round} onNext={() => setSeen(previous => [...previous, round.id])} />
+  }
+
+  const step = question?.timer
+  const roundTimer = state.round_timer
+  const useStep = !!step?.deadline_at && roundTimer?.status !== 'paused'
+    && (!roundTimer?.deadline_at || Date.parse(step.deadline_at) <= Date.parse(roundTimer.deadline_at))
+  return (
+    <Workspace round={round} score={state.score.total} team={state.display_name}
+      connection={status} timer={useStep ? step : roundTimer} clockOffset={clockOffset}
+      timerLabel={useStep ? 'STEP TIME' : 'ROUND TIME'}
+      evidence={state.evidence} history={state.decisions.map(record => decisions[record.choice])}
+      status={state.progress.map(item => ({ id: item.puzzle_id, status: item.status, points: item.points }))}
+      error={!panel ? error : undefined} busy={busy} onExit={exit}
+      onDownload={id => void run(() => download(id))}>
+      {perspective && <p>{perspectives[perspective.choice]}</p>}
+      {decision ? (
+        <div className="decision">
+          <h2>Butterfly decision</h2>
+          {decision.choices.map(choice => (
+            <button key={choice} disabled={busy} aria-pressed={selected === choice}
+              onClick={() => setSelection({ round: decision.round_id, choice })}>
+              {decisions[choice]}
+            </button>
+          ))}
+          <button className="primary" disabled={busy || !selected}
+            onClick={() => { if (selected) void run(() => onDecision(selected)) }}>
+            Confirm decision
+          </button>
+        </div>
+      ) : question ? (
+        <>
+          <PuzzleHeading eyebrow={`PUZZLE / ${question.puzzle_id.toUpperCase()}`}
+            title={round.puzzles.find(([id]) => id === question.puzzle_id)?.[1] ?? question.puzzle_id}>
+            {question.instructions}
+          </PuzzleHeading>
+          <div className="workspace-actions">
+            {(progress?.hint_available || !!question.revealed_hints?.length) &&
+              <button onClick={() => { setMessage(''); setError(''); setPanel('hints') }}>Hint</button>}
+            {progress?.assistance_available &&
+              <button onClick={() => { setMessage(''); setError(''); setPanel('assistance') }}>Assistance</button>}
+          </div>
+          {Module && progress ? (
+            <Suspense fallback={<p>Loading puzzle…</p>}>
+              <Module key={`${question.puzzle_id}:${question.step_id}`} question={question}
+                progress={progress} decisions={state.decisions} evidence={state.evidence}
+                submit={onSubmit} fetchAsset={onAsset} downloadAsset={download} />
+            </Suspense>
+          ) : <p className="notice">Puzzle workspace pending integration with its workstream.</p>}
+        </>
+      ) : available ? (
+        <button className="primary" disabled={busy} onClick={() => void run(() => onStart(available.puzzle_id))}>
+          Start puzzle
+        </button>
+      ) : <StateMessage title="Awaiting your next assignment">Your next investigation will appear here when it is available.</StateMessage>}
+      {panel && (
+        <Dialog title={panel === 'hints' ? 'Request a hint' : 'Emergency assistance protocol'} onClose={close}>
+          <p>{panel === 'hints' ? 'Any hint cost is determined by the event policy.'
+            : 'Assistance provides a recovery path and may affect your score.'}</p>
+          {panel === 'hints' && question?.revealed_hints?.map((hint, index) => <p key={index}>{hint}</p>)}
+          {message && !question?.revealed_hints?.includes(message) && <p role="status">{message}</p>}
+          {error && <p role="alert">{error}</p>}
+          <button className="primary"
+            disabled={busy || !(panel === 'hints' ? progress?.hint_available : progress?.assistance_available)}
+            onClick={() => void run(async () => setMessage(await onAction(panel)))}>
+            {panel === 'hints' ? 'Request hint' : 'Request assistance'}
+          </button>
+        </Dialog>
+      )}
+    </Workspace>
+  )
+}

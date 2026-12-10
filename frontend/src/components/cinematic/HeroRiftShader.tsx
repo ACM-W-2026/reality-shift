@@ -184,7 +184,7 @@ export function HeroRiftShader({ surge = false }: HeroRiftShaderProps) {
     let surgeVal = 0
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth <= 767 ? 1 : 1.5)
       canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr))
       canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr))
       gl.viewport(0, 0, canvas.width, canvas.height)
