@@ -8,8 +8,11 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
+from app.engine.errors import GameError
 from app.schemas.common import ErrorResponse, error_response
+from app.services.sessions import current_event
 
 router = APIRouter()
 dev_router = APIRouter(prefix="/dev")
@@ -38,8 +41,25 @@ def readiness(request: Request) -> ReadyStatus | JSONResponse:
     if engine is not None:
         try:
             with engine.connect() as connection:
-                connection.execute(text("SELECT 1"))
+                if request.app.state.settings.hosted:
+                    revisions = (
+                        connection.execute(
+                            text("SELECT version_num FROM alembic_version")
+                        )
+                        .scalars()
+                        .all()
+                    )
+                    if revisions != [request.app.state.migration_head]:
+                        return error_response(
+                            503, "game_unavailable", "Game is temporarily unavailable."
+                        )
+                    with Session(bind=connection) as db:
+                        current_event(db, request)
+                else:
+                    connection.execute(text("SELECT 1"))
             return ReadyStatus()
+        except GameError as error:
+            return error_response(error.status, error.code, error.message)
         except SQLAlchemyError:
             pass
     return error_response(503, "database_unavailable", "Database is unavailable.")

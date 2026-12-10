@@ -1,19 +1,29 @@
+# Synthetic rehearsal only. Create production manually after release approval.
 services:
   - type: web
-    name: reality-shift-api
+    name: reality-shift-staging-api
     runtime: python
-    branch: main
+    region: singapore
+    branch: preview
     plan: free
     autoDeployTrigger: "off"
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port "$PORT" --no-access-log
+    startCommand: ./bin/start-hosted
     healthCheckPath: /health/ready
     envVars:
       - key: APP_ENV
-        value: production
+        value: staging
+      - key: ENABLE_SYNTHETIC
+        value: "true"
+      - key: EVENT_SLUG
+        value: hosted-rehearsal
       - key: PYTHON_VERSION
         value: "3.13.11"
+      - key: STREAM_TOTAL_CAP
+        value: "400"
+      - key: STREAM_IP_CAP
+        value: "350"
       - key: DATABASE_URL
         sync: false
       - key: CORS_ORIGINS

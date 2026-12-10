@@ -2,7 +2,9 @@ import asyncio
 import logging
 from collections import deque
 from contextlib import asynccontextmanager
+from pathlib import Path
 
+from alembic.script import ScriptDirectory
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -27,9 +29,9 @@ logger = logging.getLogger(__name__)
 
 
 class SecurityHeaders:
-    def __init__(self, app, production):
+    def __init__(self, app, environment):
         self.app = app
-        self.production = production
+        self.environment = environment
 
     async def __call__(self, scope, receive, send):
         async def secure_send(message):
@@ -43,7 +45,9 @@ class SecurityHeaders:
                 )
                 if scope["path"].startswith("/api/v1"):
                     headers.setdefault("Cache-Control", "private, no-store")
-                if self.production:
+                if self.environment in {"staging", "production"}:
+                    if scope["path"] == "/health/ready":
+                        headers["X-Reality-Shift-Environment"] = self.environment
                     headers["Strict-Transport-Security"] = "max-age=31536000"
                     headers["Content-Security-Policy"] = (
                         "default-src 'none'; frame-ancestors 'none'"
@@ -55,13 +59,20 @@ class SecurityHeaders:
 
 def create_app(settings: Settings | None = None):
     settings = settings or Settings()
-    production = settings.app_env == "production"
+    hosted = settings.hosted
 
     @asynccontextmanager
     async def lifespan(api):
         engine = build_engine(settings)
         api.state.engine = engine
         api.state.settings = settings
+        api.state.migration_head = (
+            ScriptDirectory(
+                str(Path(__file__).resolve().parents[1] / "migrations")
+            ).get_current_head()
+            if hosted
+            else None
+        )
         api.state.limits = RateLimits()
         api.state.operation_errors = deque(maxlen=40)
         api.state.broadcast = Broadcast(asyncio.get_running_loop(), settings)
@@ -90,9 +101,9 @@ def create_app(settings: Settings | None = None):
     api = FastAPI(
         title="Reality Shift",
         lifespan=lifespan,
-        docs_url=None if production else "/docs",
-        redoc_url=None if production else "/redoc",
-        openapi_url=None if production else "/openapi.json",
+        docs_url=None if hosted else "/docs",
+        redoc_url=None if hosted else "/redoc",
+        openapi_url=None if hosted else "/openapi.json",
     )
     for routes in (
         router,
@@ -166,7 +177,7 @@ def create_app(settings: Settings | None = None):
                     await response(scope, receive, send)
 
     api.add_middleware(SafeErrors)
-    wrapped = SecurityHeaders(BodyLimit(api, settings.max_body_bytes), production)
+    wrapped = SecurityHeaders(BodyLimit(api, settings.max_body_bytes), settings.app_env)
     return CORSMiddleware(
         wrapped,
         allow_origins=settings.cors_origins,

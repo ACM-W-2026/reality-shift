@@ -44,11 +44,13 @@ def test_development_sse():
         assert '"sequence": 2' in response.text
 
 
-def test_production_disables_development_routes():
+def test_hosted_staging_disables_development_routes():
     settings = Settings(
         _env_file=None,
-        app_env="production",
-        database_url="postgresql://user@localhost/database",
+        app_env="staging",
+        database_url="postgresql://user@staging-db.example.com/database?sslmode=require",
+        event_slug="test-staging",
+        enable_synthetic=True,
         cors_origins=["https://app.example.com"],
     )
     with TestClient(create_app(settings)) as client:
@@ -66,3 +68,38 @@ def test_production_disables_development_routes():
 def test_invalid_origins(origin):
     with pytest.raises(ValidationError):
         Settings(_env_file=None, cors_origins=[origin])
+
+
+@pytest.mark.parametrize(
+    "database_url",
+    [
+        "postgresql://user@localhost/database?sslmode=require",
+        "postgresql://user@database.example.com/database",
+        "postgresql://user@database.example.com/database?sslmode=prefer",
+        "postgresql://user@database.example.com/database?sslmode=require&hostaddr=127.0.0.1",
+    ],
+)
+def test_hosted_requires_remote_postgres_with_tls(database_url):
+    with pytest.raises(ValidationError, match="remote PostgreSQL with TLS"):
+        Settings(
+            _env_file=None,
+            app_env="staging",
+            database_url=database_url,
+            event_slug="staging",
+            enable_synthetic=True,
+            cors_origins=["https://staging.example.com"],
+        )
+
+
+def test_hosted_readiness_requires_a_provisioned_event(game_event):
+    settings, _ = game_event
+    # This isolated test DB uses loopback; validation of hosted URLs is tested separately.
+    staging = settings.model_copy(update={"app_env": "staging"})
+    with TestClient(create_app(staging)) as client:
+        response = client.get("/health/ready")
+        assert response.status_code == 200
+        assert response.headers["X-Reality-Shift-Environment"] == "staging"
+
+    missing = staging.model_copy(update={"event_slug": f"{staging.event_slug}-missing"})
+    with TestClient(create_app(missing)) as client:
+        assert client.get("/health/ready").status_code == 503
