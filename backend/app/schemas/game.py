@@ -110,7 +110,12 @@ class FinalReport(BaseModel):
     deep_dive_depth: Annotated[int, Field(strict=True, ge=0)] | None
 
 
+SetId = Literal["A", "B", "C"]
+
+
 class TeamState(BaseModel):
+    # Previously committed idempotent replies predate the opening gate.
+    can_start: bool = True
     team_id: UUID
     display_name: str
     revision: Revision

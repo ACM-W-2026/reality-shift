@@ -13,6 +13,7 @@ from app.engine.errors import GameError
 class Notice:
     revision: int | None
     deadline_at: datetime | None = None
+    refresh_gate: bool = False
 
 
 @dataclass(eq=False)
@@ -30,13 +31,17 @@ class Subscriber:
         return self.event_id, self.audience, self.team_id
 
     def notify(self, notice):
+        refresh_gate = notice.refresh_gate
         if self.notices.full():
             pending = self.notices.get_nowait()
+            refresh_gate |= pending.refresh_gate
             if pending.revision is not None and (
                 notice.revision is None or pending.revision > notice.revision
             ):
                 notice = pending
-        self.notices.put_nowait(notice)
+        self.notices.put_nowait(
+            Notice(notice.revision, notice.deadline_at, refresh_gate)
+        )
 
 
 class Broadcast:
@@ -102,6 +107,15 @@ class Broadcast:
             channel = event_id, audience, team_id if is_team else None
             for sub in self.channels.get(channel, ()):
                 sub.notify(Notice(revision, deadline_at) if is_team else Notice(None))
+
+    def event_gate_changed(self, event_id):
+        self.loop.call_soon_threadsafe(self._event_gate_changed, event_id)
+
+    def _event_gate_changed(self, event_id):
+        for (channel_event, audience, _), subscribers in self.channels.items():
+            if channel_event == event_id and audience == "team":
+                for sub in subscribers:
+                    sub.notify(Notice(None, refresh_gate=True))
 
     def revoke(self, session_ids):
         if session_ids:

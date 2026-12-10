@@ -41,7 +41,7 @@ def database():
 def event_factory(database):
     url, engine = database
 
-    def create(policy=REHEARSAL_POLICY, **options):
+    def create(policy=REHEARSAL_POLICY, *, opened=True, **options):
         settings = Settings(
             _env_file=None,
             database_url=url,
@@ -52,7 +52,9 @@ def event_factory(database):
         )
         pack = load_pack(Path("private"), synthetic=True)
         with Session(engine) as db, db.begin():
-            start_event(db, settings.event_slug, policy, pack)
+            event = start_event(db, settings.event_slug, policy, pack)
+            if opened:
+                event.opened_at = event.started_at
         return settings, engine
 
     return create

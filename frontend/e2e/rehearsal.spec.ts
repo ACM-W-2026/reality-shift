@@ -34,8 +34,8 @@ async function submit(page: Page, offset = 0) {
   await page.getByRole('button', { name: 'Submit answer' }).click()
 }
 
-test('team rehearses the full investigation with recovery and session takeover', async ({ page, browser }) => {
-  test.skip(!credentials, 'Provision a fresh synthetic team and set REHEARSAL_TEAM_FILE')
+test('participant rehearses the full investigation with recovery and session takeover', async ({ page, browser }) => {
+  test.skip(!credentials, 'Provision a fresh synthetic participant and set REHEARSAL_TEAM_FILE')
   test.setTimeout(60_000)
   const { code } = JSON.parse(readFileSync(credentials!, 'utf8'))
   const stream = '**/api/v1/stream/team'
@@ -46,6 +46,7 @@ test('team rehearses the full investigation with recovery and session takeover',
   const login = page.waitForResponse(response => response.url().endsWith('/auth/team') && response.ok())
   await enter(page, code)
   const { access_token } = await (await login).json()
+  await page.getByRole('button', { name: 'Continue to mission briefing' }).click()
   await openRound(page)
   await expect(page.getByText('Connected', { exact: false })).toBeVisible()
 
@@ -138,7 +139,7 @@ test.describe('mobile touch rehearsal', () => {
     deviceScaleFactor: 3, reducedMotion: 'reduce' })
 
   test('submits and solves all nine puzzle IDs', async ({ page }) => {
-    test.skip(!mobileCredentials, 'Provision another synthetic team and set REHEARSAL_MOBILE_TEAM_FILE')
+    test.skip(!mobileCredentials, 'Provision another synthetic participant and set REHEARSAL_MOBILE_TEAM_FILE')
     test.setTimeout(60_000)
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
@@ -146,6 +147,7 @@ test.describe('mobile touch rehearsal', () => {
     await page.goto('/')
     await screenshot(page, 'mobile-entry.png')
     await enter(page, code)
+    await page.getByRole('button', { name: 'Continue to mission briefing' }).click()
 
     const rounds = [
       { ids: ['wordle', 'topological-sort'], choice: 'Preserve original timeline' },

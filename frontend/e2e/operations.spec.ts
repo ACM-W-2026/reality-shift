@@ -9,7 +9,7 @@ const api = (process.env.VITE_API_ORIGIN ?? 'http://127.0.0.1:8000') + '/api/v1'
 type Credential = components['schemas']['Credential']
 type State = components['schemas']['TeamState']
 
-test('organiser manages a rehearsal roster and projects the authoritative standings', async ({ page }) => {
+test('organiser manages a rehearsal roster and projects the authoritative standings', async ({ page, browser }) => {
   test.skip(!credentials, 'Provision an organiser in a fresh synthetic event and set REHEARSAL_ORGANISER_FILE')
   test.setTimeout(60_000)
   const account = JSON.parse(readFileSync(credentials!, 'utf8'))
@@ -24,27 +24,64 @@ test('organiser manages a rehearsal roster and projects the authoritative standi
   await expect(page.getByText('Live', { exact: true })).toBeVisible()
 
   const teams = ['Meridian Archive', 'Signal Division', 'Prism Unit', 'Parallax Bureau', 'Northstar Relay', 'Vector Assembly', 'Cipher Collective', 'Veridian Watch', 'Helix Syndicate', 'Lucent Council']
-  await page.getByRole('button', { name: '+ Create teams' }).click()
+  await page.getByRole('button', { name: '+ Create participants' }).click()
   const creation = page.getByRole('dialog')
-  await creation.getByLabel('Team names').fill(teams.map((name, i) => name + (i === 0 ? ' | A' : '')).join('\n'))
+  await creation.getByLabel('Participant names').fill(teams.map((name, i) => name + (i === 0 ? ' | A' : '')).join('\n'))
   await creation.getByLabel('Audit reason').fill('Allocate synthetic rehearsal roster')
   await creation.getByLabel('I confirm this action.').check()
   const saved = page.waitForResponse(response => response.url().endsWith('/organiser/actions') && response.ok())
-  await creation.getByRole('button', { name: 'Create teams', exact: true }).click()
+  await creation.getByRole('button', { name: 'Create participants', exact: true }).click()
   const delivered: Credential[] = (await (await saved).json()).credentials
+  expect(new Set(delivered.map(credential => credential.set_id))).toEqual(new Set(['A', 'B', 'C']))
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download credentials CSV' }).click()
   const file = await download
-  expect(file.suggestedFilename()).toBe('reality-shift-team-credentials.csv')
+  expect(file.suggestedFilename()).toBe('reality-shift-participant-credentials.csv')
   const csv = readFileSync((await file.path())!, 'utf8')
-  expect(csv).toContain('team_id,display_name,set_id,code')
+  expect(csv).toContain('participant_id,display_name,set_id,code')
   expect(csv.includes(delivered[0].code)).toBeTruthy()
   await page.getByRole('button', { name: 'Dismiss codes' }).click()
-  await expect(page.getByRole('heading', { name: 'One-time team credentials' })).toHaveCount(0)
-  await page.getByRole('searchbox', { name: 'Search teams' }).fill('meridian')
+  await expect(page.getByRole('heading', { name: 'One-time participant credentials' })).toHaveCount(0)
+  await page.getByRole('searchbox', { name: 'Search participants' }).fill('meridian')
   await expect(page.getByRole('rowheader', { name: /Meridian Archive/ }).first()).toBeVisible()
   await expect(page.getByRole('rowheader', { name: /Prism Unit/ })).toHaveCount(0)
-  await page.getByRole('searchbox', { name: 'Search teams' }).clear()
+  await page.getByRole('searchbox', { name: 'Search participants' }).clear()
+
+  const investigator = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  try {
+    await investigator.goto('/')
+    await investigator.getByLabel('Investigator access code').fill(delivered[0].code)
+    const session = investigator.waitForResponse(response => response.url().endsWith('/auth/team') && response.ok())
+    await investigator.getByRole('button', { name: 'Enter the timeline' }).click()
+    const { access_token } = await (await session).json()
+    const headers = { Authorization: 'Bearer ' + access_token }
+    const initial: State = await (await investigator.request.get(api + '/state', { headers })).json()
+    const briefing = investigator.getByRole('button', { name: 'Continue to mission briefing' })
+    await expect(investigator.getByRole('heading', { name: 'Investigator lobby' })).toBeVisible()
+    await expect(briefing).toBeDisabled()
+    const blocked = await investigator.request.post(api + '/puzzles/wordle/start', {
+      headers, data: { request_id: crypto.randomUUID(), expected_revision: initial.revision },
+    })
+    expect(blocked.status()).toBe(409)
+    expect((await blocked.json()).error.code).toBe('event_closed')
+    await expect(page.getByText('Ready in lobby').locator('..')).toContainText('1')
+    if (artifacts) {
+      mkdirSync(artifacts, { recursive: true })
+      await investigator.screenshot({ path: resolve(artifacts, 'investigator-lobby-closed.png') })
+    }
+
+    await page.getByRole('button', { name: 'Open investigation', exact: true }).click()
+    const opening = page.getByRole('dialog')
+    await opening.getByLabel('Audit reason').fill('Open synthetic rehearsal')
+    await opening.getByLabel('I confirm this action.').check()
+    await opening.getByRole('button', { name: 'Open investigation', exact: true }).click()
+    await expect(briefing).toBeEnabled()
+    const ready: State = await (await investigator.request.get(api + '/state', { headers })).json()
+    expect(ready.round_timer?.status).toBe('idle')
+    if (artifacts) await investigator.screenshot({ path: resolve(artifacts, 'investigator-lobby-open.png') })
+  } finally {
+    await investigator.close()
+  }
 
   async function startTeam(credential: Credential, index: number) {
     const signedIn = await page.request.post(api + '/auth/team', { data: { code: credential.code } })
@@ -86,8 +123,8 @@ test('organiser manages a rehearsal roster and projects the authoritative standi
   await page.getByRole('button', { name: 'Standings', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Competition standings' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Organiser standings' }).getByRole('rowheader', { name: 'Prism Unit' })).toBeVisible()
-  await page.getByRole('button', { name: 'Teams', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Team progress' })).toBeVisible()
+  await page.getByRole('button', { name: 'Participants', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Participant progress' })).toBeVisible()
   if (artifacts) {
     mkdirSync(artifacts, { recursive: true })
     await page.screenshot({ path: resolve(artifacts, 'organiser-desktop.png') })

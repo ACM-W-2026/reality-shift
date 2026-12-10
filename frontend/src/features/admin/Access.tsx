@@ -40,10 +40,10 @@ export function Access({ board = false, onEnter }: { board?: boolean; onEnter: (
     <h1>{board ? 'Leaderboard access' : 'Organiser sign-in'}</h1>
     {board && <div className="ops-actions">
       <button type="button" disabled={busy} aria-pressed={!participant} onClick={() => { setParticipant(false); setError('') }}>Organiser or projector</button>
-      <button type="button" disabled={busy} aria-pressed={participant} onClick={() => { setParticipant(true); setError('') }}>Team</button>
+      <button type="button" disabled={busy} aria-pressed={participant} onClick={() => { setParticipant(true); setError('') }}>Participant</button>
     </div>}
     <form key={String(participant)} onSubmit={event => void login(event)} className="ops-form">
-      {participant ? <><label>Team code<input autoComplete="off" name="code" type="password" required maxLength={128}/></label>
+      {participant ? <><label>Investigator access code<input autoComplete="off" name="code" type="password" required maxLength={128}/></label>
         <p>This sign-in gives access to standings only.</p></> : <>
         <label>Username<input name="username" autoComplete="username" required maxLength={128}/></label>
         <label>Password<input name="password" type="password" autoComplete="current-password" required maxLength={256}/></label>

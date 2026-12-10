@@ -26,7 +26,7 @@ The synthetic example pairs [SyntheticEvaluator](../backend/app/engine/synthetic
 
 ## Inter-round handoffs
 
-Use the shared IDs below in both sets. These are identifiers and private terminal state shapes for round authors and the content owner. Keep value-bearing state server-side except where an earned, allow-listed projection specifically needs it. Include the necessary handoff IDs and values in both the solved and recovery paths.
+Use the shared IDs below in all three sets. These are identifiers and private terminal state shapes for round authors and the content owner. Keep value-bearing state server-side except where an earned, allow-listed projection specifically needs it. Include the necessary handoff IDs and values in both the solved and recovery paths.
 
 | Producer | Manifest evidence ID | Private terminal state consumed downstream |
 | --- | --- | --- |
@@ -42,4 +42,4 @@ Use the shared IDs below in both sets. These are identifiers and private termina
 
 Read these fields from `Context.prior_states[puzzleId]`. On a solved result store them in `Evaluation.state`. Recovery uses the private manifest's `recovery_state`. Coordinate the manifest and evaluator with the content owner as a pair. The arithmetic rehearsal uses its own evidence IDs and synthetic values.
 
-Only a completed team's snapshot includes `final_report`. A seal with a recorded boolean maps to confirmed or incorrect, otherwise the report says unrecorded. A missing Deep Dive depth is null. The report contains neither a culprit identity nor rank. See [private pack layout](CORE_ENGINE.md#private-packs).
+Only a completed participant’s snapshot includes `final_report`. A seal with a recorded boolean maps to confirmed or incorrect, otherwise the report says unrecorded. A missing Deep Dive depth is null. The report contains neither a culprit identity nor rank. See [private pack layout](CORE_ENGINE.md#private-packs).

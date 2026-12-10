@@ -9,7 +9,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
-from app.engine.catalog import CHOICES, PUZZLES, ROUNDS
+from app.engine.catalog import CHOICES, PUZZLES, ROUNDS, SET_IDS
 from app.engine.policies import REHEARSAL_POLICY
 from app.engine.provision import provision_team, start_event
 from app.main import create_app
@@ -27,7 +27,7 @@ def command(client, headers, path, body, status=200):
 
 
 @pytest.mark.parametrize(
-    "set_id,history", list(product(("A", "B"), product(*CHOICES.values())))
+    "set_id,history", list(product(SET_IDS, product(*CHOICES.values())))
 )
 def test_all_histories(client, provision, login, command_body, set_id, history):
     _, credentials = provision(set_id)
@@ -45,10 +45,8 @@ def test_all_histories(client, provision, login, command_body, set_id, history):
             question = state["question"]
             assert question["payload"]["history"] == expected_history
             assert "answer" not in question["payload"]
-            assert (
-                question["payload"]["operands"][0] >= 23
-                if set_id == "B"
-                else (question["payload"]["operands"][0] < 23)
+            assert question["payload"]["operands"][0] == (
+                {"A": 2, "B": 23, "C": 44}[set_id] + list(PUZZLES).index(puzzle.id)
             )
             result = command(
                 client,

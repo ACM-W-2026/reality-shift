@@ -40,6 +40,7 @@ class Event(Base):
     pack_fingerprint: Mapped[str] = mapped_column(String(64))
     synthetic: Mapped[bool]
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     submissions_frozen: Mapped[bool] = mapped_column(default=False)
     organiser_revision: Mapped[int] = mapped_column(server_default=text("0"))
     board_visibility: Mapped[str | None] = mapped_column(String(12))
@@ -49,7 +50,7 @@ class Event(Base):
 class Team(Base):
     __tablename__ = "teams"
     __table_args__ = (
-        CheckConstraint("set_id in ('A', 'B')", name="team_set"),
+        CheckConstraint("set_id in ('A', 'B', 'C')", name="team_set"),
         CheckConstraint("round_number between 1 and 4", name="team_round"),
         UniqueConstraint("event_id", "id"),
     )
@@ -58,6 +59,7 @@ class Team(Base):
     event_id: Mapped[UUID] = mapped_column(ForeignKey("events.id"), index=True)
     display_name: Mapped[str] = mapped_column(String(100))
     set_id: Mapped[str] = mapped_column(String(1))
+    assignment_locked: Mapped[bool] = mapped_column(server_default=text("false"))
     code_hash: Mapped[str] = mapped_column(String(64), unique=True)
     generation: Mapped[int] = mapped_column(default=0)
     revision: Mapped[int] = mapped_column(default=0)

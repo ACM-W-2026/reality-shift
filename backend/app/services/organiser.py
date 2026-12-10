@@ -11,7 +11,12 @@ from app.api.game import digest_for, publish
 from app.engine.catalog import CHOICES, ROUND_IDS, ROUNDS
 from app.engine.errors import conflict, missing
 from app.engine.gameplay import TERMINAL, Investigation
-from app.engine.provision import provision_team
+from app.engine.provision import (
+    assignment_counts,
+    balanced_set,
+    new_access_code,
+    provision_team,
+)
 from app.models import (
     AssetUnlock,
     Attempt,
@@ -45,6 +50,7 @@ from app.services.sessions import (
     now_utc,
     open_db,
     revoke_actor,
+    token_hash,
 )
 
 
@@ -185,6 +191,7 @@ def read_snapshot(db, event, errors):
                 assistance=assistance.get(team.id, 0),
                 timer=timer(team, deadline, now) if current else None,
                 last_activity=activity.get(team.id),
+                assignment_locked=team.assignment_locked,
                 session_active=team.id in live,
                 recent_failed_attempts=failures.get(team.id, 0),
             )
@@ -193,12 +200,15 @@ def read_snapshot(db, event, errors):
     return OrganiserState(
         revision=event.organiser_revision,
         server_time=now,
+        opened_at=event.opened_at,
         submissions_frozen=event.submissions_frozen,
         finalized_at=event.finalized_at,
         visibility=visibility(db, event),
         policy=policy_definition(db, event),
         teams=monitors,
         registered=len(teams),
+        ready=sum(t.session_active and t.phase == "registered" for t in monitors),
+        signed_in=len(live),
         active=phases["active"],
         completed=phases["completed"],
         pending_reviews=pending,
@@ -344,8 +354,13 @@ def recover(investigation, parameters):
                 "invalid_round",
                 "Choose the next round and a valid current-round narrative decision.",
             )
+    if investigation.event.opened_at is None:
+        raise conflict(
+            "event_closed", "Open the investigation before advancing a participant."
+        )
     if team.started_at is None:
         team.started_at = investigation.now
+        team.assignment_locked = True
     # A recovery deliberately clears a held substep. Keep the paused round
     # remainder only while the same round still has an unfinished puzzle.
     team.paused_step_ms = None
@@ -419,10 +434,23 @@ def review_answer(investigation, command, actor_id):
 
 def apply_team(investigation, command, actor_id):
     team, action, params = investigation.team, command.action, command.parameters
-    revoked, details = [], {}
-    if action == "reassign_set":
-        if team.started_at:
-            raise conflict("team_started", "Reset the team before reassigning its set.")
+    revoked, details, credentials = [], {}, []
+    if action == "rotate_access_code":
+        code = new_access_code()
+        team.code_hash = token_hash(code)
+        credentials.append(
+            Credential(
+                team_id=team.id,
+                display_name=team.display_name,
+                set_id=team.set_id,
+                code=code,
+            )
+        )
+    elif action == "reassign_set":
+        if team.assignment_locked:
+            raise conflict(
+                "team_started", "The participant’s set is locked after gameplay begins."
+            )
         team.set_id = params.set_id
         details = params.model_dump()
     elif action == "reset_team":
@@ -436,10 +464,10 @@ def apply_team(investigation, command, actor_id):
         details = params.model_dump()
     elif action in ("approve_review", "reject_review"):
         details = review_answer(investigation, command, actor_id)
-    if action in ("reset_team", "revoke_session"):
+    if action in ("reset_team", "revoke_session", "rotate_access_code"):
         revoked = revoke_actor(investigation.db, team, investigation.now)
         details["revoked_sessions"] = len(revoked)
-    return revoked, details
+    return revoked, details, credentials
 
 
 def finalize(db, event, now):
@@ -471,7 +499,7 @@ def finalize(db, event, now):
     if pending or incomplete or not completed:
         raise conflict(
             "event_not_ready",
-            "Finish every started team, complete at least one team, and resolve pending reviews.",
+            "Finish every started investigation, complete at least one investigation, and resolve pending reviews.",
         )
     event.finalized_at, event.submissions_frozen = now, True
 
@@ -480,13 +508,13 @@ def apply_event(db, event, command, now):
     action = command.action
     credentials, details = [], {}
     if action == "create_teams":
-        assigned = Counter(
-            db.scalars(select(Team.set_id).where(Team.event_id == event.id))
-        )
+        assigned = assignment_counts(db, event)
+        assigned.update(d.set_id for d in command.parameters.teams if d.set_id)
         for definition in command.parameters.teams:
-            set_id = definition.set_id or min(("A", "B"), key=lambda key: assigned[key])
+            set_id = definition.set_id or balanced_set(assigned)
+            if definition.set_id is None:
+                assigned[set_id] += 1
             team, code = provision_team(db, event, definition.display_name, set_id)
-            assigned[set_id] += 1
             credentials.append(
                 Credential(
                     team_id=team.id,
@@ -499,6 +527,10 @@ def apply_event(db, event, command, now):
     elif action == "set_visibility":
         event.board_visibility = command.parameters.visibility
         details = command.parameters.model_dump()
+    elif action == "open_event":
+        if event.opened_at is not None:
+            raise conflict("event_already_open", "The investigation is already open.")
+        event.opened_at = now
     elif action == "finalize":
         finalize(db, event, now)
     else:
@@ -527,7 +559,8 @@ def execute(request, bearer, command):
                 )
             return OrganiserResult(
                 **replay.result,
-                delivery_already_consumed=command.action == "create_teams",
+                delivery_already_consumed=command.action
+                in {"create_teams", "rotate_access_code"},
             )
         if command.expected_revision != event.organiser_revision:
             raise conflict(
@@ -536,6 +569,7 @@ def execute(request, bearer, command):
         if event.finalized_at and command.action not in (
             "set_visibility",
             "revoke_session",
+            "rotate_access_code",
         ):
             raise conflict("event_finalized", "Finalized results are locked.")
         now, audit_id = now_utc(), uuid4()
@@ -550,10 +584,13 @@ def execute(request, bearer, command):
                 raise missing()
             if command.expected_team_revision != team.revision:
                 raise conflict(
-                    "stale_revision", "Team state changed. Refresh before retrying."
+                    "stale_revision",
+                    "Participant state changed. Refresh before retrying.",
                 )
             investigation = Investigation(db, team, event, request.app.state.pack, now)
-            revoked, details = apply_team(investigation, command, active.actor.id)
+            revoked, details, credentials = apply_team(
+                investigation, command, active.actor.id
+            )
             investigation.reserve_revision(active.actor.id)
             state = investigation.snapshot()
         else:
@@ -586,6 +623,8 @@ def execute(request, bearer, command):
         publish(request, investigation, state)
     else:
         request.app.state.broadcast.changed(event_id, None, None, None)
+    if command.action in {"open_event", "freeze", "unfreeze"}:
+        request.app.state.broadcast.event_gate_changed(event_id)
     return OrganiserResult(
         revision=revision, audit_id=audit_id, credentials=credentials or None
     )

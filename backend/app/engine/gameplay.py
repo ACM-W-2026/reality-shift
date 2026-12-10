@@ -167,6 +167,8 @@ class Investigation:
             )
         return game.TeamState(
             team_id=team.id,
+            can_start=self.event.opened_at is not None
+            and not self.event.submissions_frozen,
             display_name=team.display_name,
             revision=team.revision,
             server_time=self.now,
@@ -267,9 +269,14 @@ class Investigation:
         )
 
     def start(self, puzzle_id):
+        if self.event.opened_at is None:
+            raise conflict(
+                "event_closed", "The organiser has not opened the investigation."
+            )
         row = self.require_current(puzzle_id, {"available"})
         if self.team.started_at is None:
             self.team.started_at = self.now
+            self.team.assignment_locked = True
         duration = self.policy.round_duration_seconds[self.round_id]
         if duration is not None and self.team.round_deadline is None:
             self.team.round_deadline = self.now + timedelta(seconds=duration)

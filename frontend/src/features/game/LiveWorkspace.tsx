@@ -4,7 +4,8 @@ import { puzzleComponent } from '../puzzles/registry'
 import { saveEvidence } from './commands'
 import type { Submission, SubmissionResult, TeamState } from './commands'
 import { decisions, rounds } from './catalog'
-import { Briefing, Results, RoundIntro, Workspace } from './Workspace'
+import { Scene } from '../../components/cinematic/Scene'
+import { Results, RoundIntro, Workspace } from './Workspace'
 
 const Rehearsal = import.meta.env.DEV ? lazy(() => import('../puzzles/Rehearsal')) : null
 type Choice = TeamState['decisions'][number]['choice']
@@ -31,6 +32,7 @@ interface Props {
 export default function LiveWorkspace({
   state, status, clockOffset, onRefresh, onStart, onDecision, onAction, onSubmit, onAsset, onLogout,
 }: Props) {
+  const [briefingReady, setBriefingReady] = useState(false)
   const [seen, setSeen] = useState<string[]>([])
   const [selection, setSelection] = useState<{ round: string; choice: Choice }>()
   const [panel, setPanel] = useState<Panel>()
@@ -78,13 +80,28 @@ export default function LiveWorkspace({
       <p role="alert">{error}</p>
     </Results>
   }
-  if (!round) {
-    return <Briefing onNext={onRefresh} label="Refresh mission status"
-      note="Waiting for the organiser to open the investigation.">
-      <button disabled={busy} onClick={exit}>Exit</button>
-      <p role="alert">{error}</p>
-    </Briefing>
+  if (state.phase === 'lobby' && (!briefingReady || !state.can_start)) {
+    return <Scene theme="briefing">
+      <div className="briefing-layout">
+        <div className="transmission-art"><span>● SECURE CHANNEL / PROJECT MIRROR</span></div>
+        <section className="center-panel panel">
+          <p className="eyebrow">PROJECT MIRROR / SECURE CHANNEL</p>
+          <h1>Investigator lobby</h1>
+          <p>Investigator <strong>{state.display_name}</strong></p>
+          <p>Reconstruct the archive and record your evidence across four rounds. Your first round timer begins when you start its first puzzle.</p>
+          <p role="status">{status} · {state.can_start ? 'Ready to investigate' : 'Waiting for the organiser to open gameplay'}</p>
+          <button className="primary" disabled={!state.can_start}
+            onClick={() => setBriefingReady(true)}>Continue to mission briefing →</button>
+          <div className="workspace-actions">
+            <button onClick={onRefresh}>Refresh status</button>
+            <button disabled={busy} onClick={exit}>Sign out</button>
+          </div>
+          <p role="alert">{error}</p>
+        </section>
+      </div>
+    </Scene>
   }
+  if (!round) return null
   if (!seen.includes(round.id) && !question && !state.pending_decision
     && (!state.round_timer || state.round_timer.status === 'idle') && !panel) {
     return <RoundIntro round={round} onNext={() => setSeen(previous => [...previous, round.id])} />

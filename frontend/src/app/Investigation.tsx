@@ -20,7 +20,7 @@ export default function Investigation({ session, leave }: { session: Session; le
   const token = session.access_token
   const revoked = useCallback(() => {
     client.removeQueries({ queryKey: key })
-    leave('Your session ended. Enter your team code to recover your progress.')
+    leave('Your session ended. Enter your investigator access code to recover your progress.')
   }, [client, key, leave])
   const query = useQuery({
     queryKey: key,
@@ -52,7 +52,9 @@ export default function Investigation({ session, leave }: { session: Session; le
           .flatMap(timer => timer?.status === 'running' && timer.deadline_at ? [Date.parse(timer.deadline_at)] : [])
         const deadline = event.deadline_at ? Date.parse(event.deadline_at) : null
         const snapshotDeadline = deadlines.length ? Math.min(...deadlines) : null
-        if (!current || (event.revision !== null && event.revision > current.revision)
+        if (!current || event.revision === null
+          || (current.phase === 'lobby' && event.kind === 'sync')
+          || (event.revision !== null && event.revision > current.revision)
           || (event.revision === current.revision && deadline !== snapshotDeadline)) {
           void client.invalidateQueries({ queryKey: key })
         }

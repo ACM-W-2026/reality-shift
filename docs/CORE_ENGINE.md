@@ -9,13 +9,14 @@ cd backend
 .venv/bin/alembic upgrade head
 mkdir -m 700 -p private
 .venv/bin/python -m app.engine.provision start
-.venv/bin/python -m app.engine.provision team --name "Rehearsal A" --set A --out private/team-a.json
-.venv/bin/python -m app.engine.provision team --name "Rehearsal B" --set B --out private/team-b.json
+.venv/bin/python -m app.engine.provision participant --name "Rehearsal A" --out private/participant-a.json
+.venv/bin/python -m app.engine.provision participant --name "Rehearsal B" --set B --out private/participant-b.json
+.venv/bin/python -m app.engine.provision participant --name "Rehearsal C" --set C --out private/participant-c.json
 .venv/bin/python -m app.engine.provision organiser --username rehearsal-ops --out private/organiser.json
 .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8465 --no-access-log --no-proxy-headers
 ```
 
-The commands write one-time credentials to exclusive owner-readable files. Give each code directly to its team. Each login replaces that actor's session. On reload, redeem the code again and fetch `GET /api/v1/state` to recover progress. Keep the bearer in application memory and send it in the `Authorization` header.
+The commands write one-time credentials to exclusive owner-readable files. Give each code directly to its participant. Omit `--set` for a balanced assignment. The organiser opens gameplay from **Open investigation** in the console. Each login replaces that actor's session. On reload, redeem the code again and fetch `GET /api/v1/state` to recover progress. Keep the bearer in application memory and send it in the `Authorization` header.
 
 Set `TEST_DATABASE_URL` in the environment or in ignored `backend/.env.test` for PostgreSQL tests. Use a dedicated database ending in `_test`. The fixture migrates it and creates isolated synthetic event records. When this variable is absent, PostgreSQL tests are skipped.
 
@@ -23,7 +24,7 @@ Set `TEST_DATABASE_URL` in the environment or in ignored `backend/.env.test` for
 
 The provisional policy in `app/engine/policies.py` preserves four rounds, the nine v3 caps, 50 Marvel and 50 CS points, and round durations of 11, 11, 13 and 12 minutes. Each puzzle has three attempts, one hint costing one point, and a two-point assistance deduction. Automatic timeout retains zero points. The board starts hidden. Confirm attempt budgets, hint availability and costs, assistance deductions, timeout action and retained credit, and board visibility with the organiser. See [Organiser operations](OPERATIONS.md) for the implemented tie-breaks, review adjustments and timer controls.
 
-Each round starts its clock when the team starts that round's first puzzle. Pending decisions have no running round clock. A timed step has an additional deadline within its round. A correct command admitted under the team lock before a deadline may finish, even if the response reaches the client later. Snapshot reads, commands and connected team streams reconcile elapsed deadlines. A disconnected team reconciles on its next authenticated state read or command.
+Each round starts its clock when the participant starts that round's first puzzle. Pending decisions have no running round clock. A timed step has an additional deadline within its round. A correct command admitted under the team lock before a deadline may finish, even if the response reaches the client later. Snapshot reads, commands and connected team streams reconcile elapsed deadlines. A disconnected team reconciles on its next authenticated state read or command.
 
 `complete` automatically recovers timed-out puzzles in order and releases their minimum handoffs. `offer_assistance` makes expired puzzles eligible for the terminal assistance command. Active puzzles always offer emergency assistance, including with unlimited attempts or disabled timers. Assistance retains previously earned net points minus the configured penalty, floored at zero. Timeout uses the configured cap on net points. Rehearsal cases have equivalent score opportunities across all presentation choices.
 
@@ -40,7 +41,7 @@ Production event creation requires `provision start --policy /protected/approved
 
 Set `PRIVATE_DATA_DIR` to the staged, read-only backend directory. For local private verification, the content workstream uses `/Users/aakash/Documents/RealityShift-Private`. Use the same layout on Render under a backend-only mounted path, such as `/var/data/reality-shift/<release>`. Stage an approved release through a restricted host or secret-backed delivery process, verify its checksums, and mount or expose it to the service user read-only before setting `EVENT_SLUG`. Provision the event against that pack before opening participant traffic. Configure access-log suppression for the app and redact protected delivery paths at proxies. Keep packs, credentials and grants out of build inputs, Git, logs and public storage. The current Blueprint requires separate private storage provisioning.
 
-Each `sets/A` and `sets/B` directory contains:
+The `sets/A`, `sets/B` and `sets/C` directories each contain the following.
 
 | File | Schema |
 | --- | --- |
@@ -49,7 +50,7 @@ Each `sets/A` and `sets/B` directory contains:
 | `manifest.json` | `version: 1`, `set_id`, `puzzles`, `evidence` and `assets` |
 | `assets/` | Delivery files referenced by the manifest |
 
-Manifest `puzzles` entries contain `solved_evidence`, `recovery_evidence`, `recovery_text`, `hints` and optional private `recovery_state`. Include the minimum usable handoff on every failure path. Subsequent evaluators can consume that recovery state just as they consume a solved prior state. Evidence entries contain `title`, `summary` and `asset_ids`. Asset entries contain an `assets/…` relative `path`, a supported `media_type` and a lowercase SHA-256 digest. The loader checks both sets, ID references, symlinks, file sizes and checksums. The asset endpoint delivers only earned asset IDs and requires both a short-lived capability and the active bearer that minted it.
+Manifest `puzzles` entries contain `solved_evidence`, `recovery_evidence`, `recovery_text`, `hints` and optional private `recovery_state`. Include the minimum usable handoff on every failure path. Subsequent evaluators can consume that recovery state just as they consume a solved prior state. Evidence entries contain `title`, `summary` and `asset_ids`. Asset entries contain an `assets/…` relative `path`, a supported `media_type` and a lowercase SHA-256 digest. The loader checks all three sets, ID references, symlinks, file sizes and checksums. The asset endpoint delivers only earned asset IDs and requires both a short-lived capability and the active bearer that minted it.
 
 ## Integration contracts
 
@@ -61,6 +62,12 @@ Manifest `puzzles` entries contain `solved_evidence`, `recovery_evidence`, `reco
 
 ### Integrated browser rehearsal
 
-Start Vite from the frontend directory with `VITE_API_ORIGIN=http://127.0.0.1:8465 npm run dev` when using the API command above. Keep the frontend origin in the API's exact CORS list. Use a fresh team code from an ignored provision file, then open the frontend root and enter the code. The arithmetic test module runs through all nine IDs, including the three narrative decisions. The same code opens the team's committed state again after reload.
+Start Vite from the frontend directory with `VITE_API_ORIGIN=http://127.0.0.1:8465 npm run dev` when using the API command above. Keep the frontend origin in the API's exact CORS list. Use a fresh investigator access code from an ignored provision file, then open the frontend root and enter the code. The arithmetic test module runs through all nine IDs, including the three narrative decisions. The same code opens the participant’s committed state again after reload.
 
 For the automated browser run, stop the dev servers on ports 8000 and 5173 first and export `EVENT_SLUG`, `DATABASE_URL`, `ENABLE_SYNTHETIC=true` and `APP_ENV=development` for Playwright's backend process. Set `REHEARSAL_TEAM_FILE` to the absolute path of a newly provisioned team's ignored JSON file. Run `npm run test:e2e` in `frontend/`. The test consumes that team's progression. Provision a fresh team for each run. CI provisions its own team.
+
+### Upgrading from the two-set base
+
+Apply Alembic revision `0004_individual_participation`. Existing event rows retain their historical open state and participants with prior gameplay retain their assigned sets. Newly provisioned events begin closed. The pack fingerprint now covers A, B and C, so provision a fresh event slug for the three-set rollout. Keep historical rows and the previous release’s pack for archival access. Downgrading the A/B/C constraint requires a database with zero Set C assignments.
+
+For a live launch, stage the approved three-set pack with all nine evaluator modules, set `ENABLE_SYNTHETIC=false`, provision with the approved policy and distribute the new event’s credentials. Open the investigation only after verifying readiness in the console.

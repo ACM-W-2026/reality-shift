@@ -45,6 +45,16 @@ def test_private_pack_validation_and_asset_path(tmp_path, monkeypatch):
             (root / file).write_text(json.dumps(body))
 
     first = content.load_pack(tmp_path, synthetic=False)
+    assert set(first.sets) == {"A", "B", "C"}
+    assert (
+        len(
+            {
+                tuple(fixture.public["wordle"]["operands"])
+                for fixture in first.sets.values()
+            }
+        )
+        == 3
+    )
     assert not first.synthetic and first.fingerprint != synthetic.fingerprint
     assert first.fingerprint == content.load_pack(tmp_path, synthetic=False).fingerprint
     asset = tmp_path / "sets" / "B" / "assets" / "briefing.txt"
@@ -56,4 +66,18 @@ def test_private_pack_validation_and_asset_path(tmp_path, monkeypatch):
     outside.write_bytes(b"test-only private delivery")
     asset.symlink_to(outside)
     with pytest.raises(ValueError, match="Invalid private file path"):
+        content.load_pack(tmp_path, synthetic=False)
+
+    asset.unlink()
+    asset.write_bytes(b"test-only private delivery")
+    c_root = tmp_path / "sets" / "C"
+    c_root.rename(tmp_path / "missing-set")
+    with pytest.raises(FileNotFoundError):
+        content.load_pack(tmp_path, synthetic=False)
+    (tmp_path / "missing-set").rename(c_root)
+    c_bank = c_root / "private.json"
+    data = json.loads(c_bank.read_text())
+    del data["puzzles"]["evidence-seal"]
+    c_bank.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="all nine"):
         content.load_pack(tmp_path, synthetic=False)

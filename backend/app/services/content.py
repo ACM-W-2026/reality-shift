@@ -9,10 +9,10 @@ from typing import Annotated, Literal
 
 from pydantic import Field, JsonValue, StringConstraints, field_validator
 
-from app.engine.catalog import PUZZLES
+from app.engine.catalog import PUZZLES, SET_IDS
 from app.engine.evaluator import Evaluator, JSONObject
 from app.engine.synthetic import SyntheticEvaluator
-from app.schemas.game import Input, PuzzleId
+from app.schemas.game import Input, PuzzleId, SetId
 
 Identifier = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]{0,79}$")]
 MediaType = Literal[
@@ -51,7 +51,7 @@ class Handoff(Input):
 
 class Manifest(Input):
     version: Literal[1]
-    set_id: Literal["A", "B"]
+    set_id: SetId
     puzzles: dict[PuzzleId, Handoff]
     evidence: dict[Identifier, EvidenceSpec]
     assets: dict[Identifier, AssetSpec]
@@ -108,7 +108,7 @@ class QuestionBank(Input):
 
 def synthetic_content(root, set_id):
     public, private, handoffs, evidence = {}, {}, {}, {}
-    for i, puzzle_id in enumerate(PUZZLES, start=2 if set_id == "A" else 23):
+    for i, puzzle_id in enumerate(PUZZLES, start=2 + 21 * SET_IDS.index(set_id)):
         public[puzzle_id] = {"operands": [i, 3]}
         private[puzzle_id] = {"answer": i + 3}
         asset_ids = ["synthetic-briefing"] if puzzle_id == "wordle" else []
@@ -155,7 +155,7 @@ def load_pack(private_dir: Path, *, synthetic: bool) -> Pack:
 
     sets = {}
     fingerprint = {}
-    for set_id in ("A", "B"):
+    for set_id in SET_IDS:
         set_root = (root / "sets" / set_id) if not synthetic else root
         if set_root.resolve(strict=True) != set_root:
             raise ValueError("Set directories must not be symlinks")
