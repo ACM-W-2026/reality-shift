@@ -238,7 +238,7 @@ def rehearsal_pack():
                 recovery_evidence=ids,
                 recovery_text="Synthetic recovery.",
                 recovery_state=state,
-                hints=[],
+                hints=["Category", "Tile"] if puzzle == "connections" else [],
             )
             for evidence_id in ids:
                 content.manifest.evidence[evidence_id] = EvidenceSpec(
@@ -257,7 +257,11 @@ def rehearsal_pack():
     policy = REHEARSAL_POLICY.model_copy(deep=True)
     for puzzle in ("connections", "metadata-trail"):
         policy.puzzles[puzzle] = policy.puzzles[puzzle].model_copy(
-            update={"attempt_limit": None, "hint_costs": [], "assistance_penalty": 0},
+            update={
+                "attempt_limit": None,
+                "hint_costs": [1, 1] if puzzle == "connections" else [],
+                "assistance_penalty": 0,
+            },
         )
     return pack, policy
 
@@ -308,6 +312,7 @@ def test_http_round_two_replay_and_recovery(
     slug = f"round-two-{uuid4().hex}"
     with Session(engine) as db, db.begin():
         event = start_event(db, slug, policy, pack)
+        event.opened_at = event.started_at
         team, code = provision_round_two(db, event)
         team_id = team.id
 
@@ -346,6 +351,31 @@ def test_http_round_two_replay_and_recovery(
         )
 
         if recovery == "assisted":
+            groups = connection_context("A").private["groups"]
+            assert get()["question"]["payload"]["mistakes_remaining"] == 4
+            hint_body = command_body(get()["revision"])
+            hint = post("connections/hints", hint_body)
+            assert hint["text"] == f"Unsolved category: {groups[1]['title']}"
+            assert hint["points_delta"] == -1
+            assert post("connections/hints", hint_body) == hint
+            second = post("connections/hints", command_body(get()["revision"]))
+            assert second["points_delta"] == -1
+            assert second["text"].removeprefix("Tile in an unsolved category: ") in {
+                tile for group in groups[1:] for tile in group["tiles"]
+            }
+            assert get()["question"]["revealed_hints"] == [hint["text"], second["text"]]
+            for number in range(4):
+                wrong = groups[1]["tiles"][:3] + [groups[2]["tiles"][number]]
+                state = post(
+                    "connections/submissions",
+                    command_body(
+                        get()["revision"], step_id="group", answer={"tiles": wrong}
+                    ),
+                )["state"]
+                assert state["question"]["payload"]["mistakes_remaining"] == 3 - number
+                assert state["progress"][2]["status"] == (
+                    "exhausted" if number == 3 else "active"
+                )
             result = post("connections/assistance", command_body(get()["revision"]))
             assert result["state"]["progress"][2]["status"] == recovery
             state = post("metadata-trail/start", command_body(get()["revision"]))

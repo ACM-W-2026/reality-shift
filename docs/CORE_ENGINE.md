@@ -71,3 +71,23 @@ For the automated browser run, stop the dev servers on ports 8000 and 5173 first
 Apply Alembic revision `0004_individual_participation`. Existing event rows retain their historical open state and participants with prior gameplay retain their assigned sets. Newly provisioned events begin closed. The pack fingerprint now covers A, B and C, so provision a fresh event slug for the three-set rollout. Keep historical rows and the previous release’s pack for archival access. Downgrading the A/B/C constraint requires a database with zero Set C assignments.
 
 For a live launch, stage the approved three-set pack with all nine evaluator modules, set `ENABLE_SYNTHETIC=false`, provision with the approved policy and distribute the new event’s credentials. Open the investigation only after verifying readiness in the console.
+
+### First-half rehearsal with a private pack
+
+For an isolated development event, set `ENABLE_PARTIAL_REHEARSAL=true`,
+`ENABLE_SYNTHETIC=false` and point `PRIVATE_DATA_DIR` to an owner-only release
+with a `DEVELOPMENT_ONLY` marker at its root. Each of Sets A, B and C must
+still supply all nine puzzle definitions. The loader uses the registered
+Round 1 and 2 evaluators and the arithmetic evaluator for the five Round 3
+and 4 placeholders. It marks the event synthetic and pins the pack fingerprint.
+Production settings reject this mode, and the normal private-pack loader
+rejects a marked release.
+
+Pass an explicit policy with `provision start --policy`. For this rehearsal,
+use `attempt_limit: null` for the four real puzzles so evaluator-defined guesses,
+mistakes and report limits govern play. Give Wordle and Connections two
+one-point hints each, with the Wordle starting clue included in the free
+question projection. Set Topological Sort and Metadata Trail hint costs to
+an empty list. Provision individual credentials for A, B and C and open the
+event using the organiser console. Keep local settings, credentials, pack
+files and private gameplay captures outside the checkout.

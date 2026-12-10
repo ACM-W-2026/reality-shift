@@ -32,6 +32,7 @@ def round_one(database, monkeypatch):
     slug = f"round-one-{uuid4().hex}"
     with Session(engine) as db, db.begin():
         event = start_event(db, slug, policy, pack)
+        event.opened_at = event.started_at
         actor, code = provision_team(db, event, "Round One Rehearsal", "A")
         actor_id = actor.id
     settings = Settings(
@@ -155,3 +156,24 @@ def test_recovery_releases_both_handoffs(round_one, command_body, kind):
     progress = final_progress(engine, actor_id)
     assert progress["wordle"] == (kind, {"codeword": WORD})
     assert progress["topological-sort"] == (kind, TIMELINE_HANDOFF)
+
+
+def test_wordle_paid_hints_follow_committed_guess_count(round_one, command_body):
+    client, code, _, _ = round_one
+    game = Commands(client, code, command_body)
+    game.send("wordle/start")
+    for guess_number in range(1, 6):
+        progress = game.state["progress"][0]
+        assert not progress["hint_available"]
+        assert (
+            game.send("wordle/hints", status=409)["error"]["code"] == "hint_unavailable"
+        )
+        game.answer({"guess": "ZZZZZ"})
+        if guess_number in (3, 5):
+            assert game.state["progress"][0]["hint_available"]
+            body = command_body(game.state["revision"])
+            purchased = game.send("wordle/hints", body=body)
+            assert game.send("wordle/hints", body=body) == purchased
+            assert not game.state["progress"][0]["hint_available"]
+    assert len(game.reload()["question"]["revealed_hints"]) == 2
+    assert game.answer({"guess": WORD})["points_delta"] == 10

@@ -24,6 +24,19 @@ Publish each module's public payload, submission and feedback types alongside it
 
 The synthetic example pairs [SyntheticEvaluator](../backend/app/engine/synthetic.py) with [Rehearsal](../frontend/src/features/puzzles/Rehearsal.tsx). Its `sum` step projects `operands: [number, number]` and a rehearsal flag. It validates `{answer: integer}` and returns `{message: string}` plus the shared verdict and credit. The shell builds this renderer only in development.
 
+## Optional evaluator hooks
+
+- `hint_unlocked(context, index)` narrows the policy's hint availability in
+  both the state snapshot and the purchase command. The index starts at zero
+  and counts paid hints only.
+- `reveal_hint(context, index)` selects the text at purchase time. The engine
+  charges the configured cost and persists the text in the same transaction.
+  Earlier hint records without saved text use their pinned manifest entry.
+- `is_exhausted(context)` sees the committed evaluation's updated state
+  before the snapshot is built. A solved evaluation takes precedence. Shared
+  attempt limits still apply when configured, so use a null policy limit when
+  a puzzle counts mistakes or enforces its own report limit.
+
 ## Inter-round handoffs
 
 Use the shared IDs below in all three sets. These are identifiers and private terminal state shapes for round authors and the content owner. Keep value-bearing state server-side except where an earned, allow-listed projection specifically needs it. Include the necessary handoff IDs and values in both the solved and recovery paths.
@@ -33,7 +46,7 @@ Use the shared IDs below in all three sets. These are identifiers and private te
 | Wordle | `access-codeword` | `codeword: string` for archive access and final seal |
 | Topological Sort | `timeline-key`, `normalized-timeline` | `timeline_key: string`, `timestamps_utc: Record<string, string>` for archive access and metadata lock |
 | Connections | `archive-sectors` | `sector_ids: string[]` for archive presentation |
-| Metadata Trail | `file-provenance`, `lab-access` | `file_id: string`, `account_id: string`, `current_hash: string` for the lab and final evidence |
+| Metadata Trail | `file-provenance`, `lab-access` | `file_id: string`, `account_id: string`, `modified_utc: string`, `current_hash: string` for the lab and final evidence |
 | Deep Dive | `deep-dive-record` | `depth: integer` for the final report |
 | Image Forensics | `forensic-report`, `breach-origin` | `origin_node_id: string`, `record_ids: string[]` for the network and final board |
 | Access Network | `restored-network` | `edges: [{from: string, to: string, weight: number}]` for Dijkstra |

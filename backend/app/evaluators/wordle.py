@@ -64,6 +64,9 @@ class Wordle:
             len(context.step_state.get("guesses", [])) >= HINT_THRESHOLDS[index]
         )
 
+    def is_exhausted(self, context: Context) -> bool:
+        return len(context.step_state.get("guesses", [])) >= MAX_GUESSES
+
     def project(self, context: Context, step_id: str):
         return Projection(
             "Decrypt the five-letter access codeword in six guesses.",

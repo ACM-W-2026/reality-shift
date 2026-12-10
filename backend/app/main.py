@@ -68,7 +68,9 @@ def create_app(settings: Settings | None = None):
         try:
             api.state.pack = (
                 load_pack(
-                    settings.private_data_dir, synthetic=settings.enable_synthetic
+                    settings.private_data_dir,
+                    synthetic=settings.enable_synthetic,
+                    partial_rehearsal=settings.enable_partial_rehearsal,
                 )
                 if settings.event_slug
                 else None

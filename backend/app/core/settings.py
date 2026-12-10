@@ -19,6 +19,7 @@ class Settings(BaseSettings):
 
     event_slug: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9_-]{0,79}$")
     enable_synthetic: bool = False
+    enable_partial_rehearsal: bool = False
     session_ttl_seconds: int = Field(default=14400, ge=60, le=86400)
     max_body_bytes: int = Field(default=32 * 1024, ge=1024, le=256 * 1024)
     stream_total_cap: int = Field(default=150, ge=1, le=2000)
@@ -46,6 +47,12 @@ class Settings(BaseSettings):
             "postgresql+psycopg",
         }:
             raise ValueError("DATABASE_URL must use PostgreSQL")
+        if self.enable_partial_rehearsal and (
+            self.app_env == "production" or self.enable_synthetic
+        ):
+            raise ValueError(
+                "Partial rehearsal requires a non-production event and a private pack"
+            )
         if self.app_env == "production" and self.enable_synthetic:
             raise ValueError("Synthetic content is disabled in production")
         if self.app_env == "production" and (

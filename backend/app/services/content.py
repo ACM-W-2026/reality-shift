@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, JsonValue, StringConstraints, field_validator
 
-from app.engine.catalog import PUZZLES, SET_IDS
+from app.engine.catalog import PUZZLES, ROUNDS, SET_IDS
 from app.engine.evaluator import Evaluator, JSONObject
 from app.engine.synthetic import SyntheticEvaluator
 from app.schemas.game import Input, PuzzleId, SetId
@@ -140,14 +140,25 @@ def synthetic_content(root, set_id):
     return SetContent(root, manifest, public, private)
 
 
-def load_pack(private_dir: Path, *, synthetic: bool) -> Pack:
+def load_pack(
+    private_dir: Path, *, synthetic: bool, partial_rehearsal: bool = False
+) -> Pack:
+    if synthetic and partial_rehearsal:
+        raise ValueError("Select only one rehearsal mode")
     if synthetic:
         root = Path(__file__).resolve().parents[2] / "fixtures" / "synthetic"
         evaluators = dict.fromkeys(PUZZLES, SyntheticEvaluator())
     else:
         root = private_dir.resolve(strict=True)
+        if (root / "DEVELOPMENT_ONLY").is_file() != partial_rehearsal:
+            raise ValueError("Development pack marker and rehearsal mode must match")
+        continuation = {
+            item.id for round_id in ("r3", "r4") for item in ROUNDS[round_id]
+        }
         evaluators = {
-            puzzle: importlib.import_module(
+            puzzle: SyntheticEvaluator()
+            if partial_rehearsal and puzzle in continuation
+            else importlib.import_module(
                 f"app.evaluators.{puzzle.replace('-', '_')}"
             ).evaluator
             for puzzle in PUZZLES
@@ -202,5 +213,8 @@ def load_pack(private_dir: Path, *, synthetic: bool) -> Pack:
         fingerprint, sort_keys=True, separators=(",", ":"), allow_nan=False
     )
     return Pack(
-        sets, evaluators, hashlib.sha256(encoded.encode()).hexdigest(), synthetic
+        sets,
+        evaluators,
+        hashlib.sha256(encoded.encode()).hexdigest(),
+        synthetic or partial_rehearsal,
     )

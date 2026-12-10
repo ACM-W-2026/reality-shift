@@ -21,6 +21,17 @@ def test_production_rejects_synthetic_configuration():
         )
 
 
+def test_production_rejects_partial_rehearsal_configuration():
+    with pytest.raises(ValidationError, match="Partial rehearsal"):
+        Settings(
+            _env_file=None,
+            app_env="production",
+            enable_partial_rehearsal=True,
+            database_url="postgresql://user@localhost/database",
+            cors_origins=["https://app.example.com"],
+        )
+
+
 def test_private_pack_validation_and_asset_path(tmp_path, monkeypatch):
     synthetic = content.load_pack(tmp_path, synthetic=True)
     monkeypatch.setattr(
@@ -57,6 +68,16 @@ def test_private_pack_validation_and_asset_path(tmp_path, monkeypatch):
     )
     assert not first.synthetic and first.fingerprint != synthetic.fingerprint
     assert first.fingerprint == content.load_pack(tmp_path, synthetic=False).fingerprint
+    marker = tmp_path / "DEVELOPMENT_ONLY"
+    marker.touch()
+    with pytest.raises(ValueError, match="marker"):
+        content.load_pack(tmp_path, synthetic=False)
+    assert content.load_pack(
+        tmp_path, synthetic=False, partial_rehearsal=True
+    ).synthetic
+    marker.unlink()
+    with pytest.raises(ValueError, match="marker"):
+        content.load_pack(tmp_path, synthetic=False, partial_rehearsal=True)
     asset = tmp_path / "sets" / "B" / "assets" / "briefing.txt"
     asset.write_bytes(b"modified image")
     with pytest.raises(ValueError, match="Asset checksum"):

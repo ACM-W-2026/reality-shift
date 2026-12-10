@@ -161,7 +161,11 @@ def run():
     engine = build_engine(settings)
     created = None
     try:
-        pack = load_pack(settings.private_data_dir, synthetic=settings.enable_synthetic)
+        pack = load_pack(
+            settings.private_data_dir,
+            synthetic=settings.enable_synthetic,
+            partial_rehearsal=settings.enable_partial_rehearsal,
+        )
         with Session(engine) as db, db.begin():
             if args.action == "start":
                 policy = (

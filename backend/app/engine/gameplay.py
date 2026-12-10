@@ -96,12 +96,16 @@ class Investigation:
         )
 
     def available_hint(self, row):
-        return (
-            row.status == "active"
-            and not self.event.submissions_frozen
-            and len(self.hints[row.puzzle_id])
-            < len(self.policy.puzzles[row.puzzle_id].hint_costs)
-        )
+        puzzle_id = row.puzzle_id
+        index = len(self.hints[puzzle_id])
+        if (
+            row.status != "active"
+            or self.event.submissions_frozen
+            or index >= len(self.policy.puzzles[puzzle_id].hint_costs)
+        ):
+            return False
+        check = getattr(self.pack.evaluators[puzzle_id], "hint_unlocked", None)
+        return check is None or check(self.context(row), index)
 
     def final_report(self):
         seal = self.progress["evidence-seal"].step_state.get("accusation_correct")
@@ -152,7 +156,14 @@ class Investigation:
                     if row.step_deadline
                     else None
                 ),
-                revealed_hints=hints[: len(self.hints[row.puzzle_id])],
+                revealed_hints=[
+                    hint.revealed_text
+                    if hint.revealed_text is not None
+                    else hints[hint.number - 1]
+                    for hint in sorted(
+                        self.hints[row.puzzle_id], key=lambda hint: hint.number
+                    )
+                ],
             )
         marvel = sum(
             p.points for p in self.progress.values() if PUZZLES[p.puzzle_id].marvel
@@ -383,7 +394,11 @@ class Investigation:
         row.attempts += 1
         unlocked = self.apply_evaluation(row, result)
         limit = self.policy.puzzles[puzzle_id].attempt_limit
-        if not result.solved and limit is not None and row.attempts >= limit:
+        exhausted = getattr(evaluator, "is_exhausted", None)
+        if not result.solved and (
+            (limit is not None and row.attempts >= limit)
+            or (exhausted is not None and exhausted(self.context(row)))
+        ):
             row.status = "exhausted"
         delta = row.points - before
         self.db.add(
@@ -423,7 +438,14 @@ class Investigation:
             raise conflict("hint_unavailable", "There are no eligible hints.")
         hints = self.hints[puzzle_id]
         number = len(hints)
+        reveal = getattr(self.pack.evaluators[puzzle_id], "reveal_hint", None)
+        text = (
+            reveal(self.context(row), number)
+            if reveal is not None
+            else self.content.manifest.puzzles[puzzle_id].hints[number]
+        )
         hint = HintUse(
+            revealed_text=text,
             team_id=self.team.id,
             puzzle_id=puzzle_id,
             number=number + 1,
@@ -439,7 +461,7 @@ class Investigation:
             ("hint_consumed", {"puzzle_id": puzzle_id, "points_delta": delta})
         )
         return {
-            "text": self.content.manifest.puzzles[puzzle_id].hints[number],
+            "text": text,
             "points_delta": delta,
         }
 
