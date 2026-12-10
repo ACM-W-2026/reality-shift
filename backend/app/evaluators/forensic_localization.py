@@ -1,0 +1,84 @@
+"""Server-side localisation scoring over predecoded private mask runs.
+
+Coordinates use the top-left origin. Mask rows contain half-open pixel runs.
+The content loader must supply verified mask data; this module never exposes it.
+"""
+
+from dataclasses import dataclass
+from math import ceil, floor, isfinite
+
+
+@dataclass(frozen=True)
+class LocalizationResult:
+    hit_pixels: int
+    selected_pixels: int
+    mask_pixels: int
+    passed: bool
+
+
+def _union(intervals):
+    result = []
+    for start, end in sorted(intervals):
+        if result and start <= result[-1][1]:
+            result[-1] = (result[-1][0], max(end, result[-1][1]))
+        else:
+            result.append((start, end))
+    return result
+
+
+def evaluate_regions(
+    rectangles,
+    mask_rows,
+    width,
+    height,
+    *,
+    min_recall=0.6,
+    min_precision=0.1,
+    max_fraction=0.05,
+):
+    """Compare bounded normalized rectangles with a private binary mask.
+
+    Thresholds are event policy inputs; the defaults are provisional and must
+    be validated against the final images and cold player tests.
+    """
+    if width <= 0 or height <= 0 or len(mask_rows) != height:
+        raise ValueError("Invalid mask dimensions")
+    if not (0 < min_recall <= 1 and 0 < min_precision <= 1 and 0 < max_fraction <= 1):
+        raise ValueError("Invalid localisation thresholds")
+    if len(rectangles) > 128:
+        raise ValueError("Too many regions")
+    pixel_rects = []
+    for rect in rectangles:
+        if len(rect) != 4 or any(
+            type(x) not in (int, float) or not isfinite(x) for x in rect
+        ):
+            raise ValueError("Invalid normalized region")
+        x1, y1, x2, y2 = rect
+        if not (0 <= x1 < x2 <= 1 and 0 <= y1 < y2 <= 1):
+            raise ValueError("Invalid normalized region")
+        pixel_rects.append(
+            (floor(x1 * width), floor(y1 * height), ceil(x2 * width), ceil(y2 * height))
+        )
+    selected = hits = mask_size = 0
+    for y, row in enumerate(mask_rows):
+        for start, end in row:
+            if (
+                type(start) is not int
+                or type(end) is not int
+                or not 0 <= start < end <= width
+            ):
+                raise ValueError("Invalid private mask run")
+        mask = _union(row)
+        chosen = _union([(x1, x2) for x1, y1, x2, y2 in pixel_rects if y1 <= y < y2])
+        mask_size += sum(end - start for start, end in mask)
+        selected += sum(end - start for start, end in chosen)
+        hits += sum(max(0, min(b, d) - max(a, c)) for a, b in mask for c, d in chosen)
+    if mask_size == 0:
+        raise ValueError("Private mask is empty")
+    passed = bool(
+        selected
+        and selected <= width * height * max_fraction
+        and hits / mask_size >= min_recall
+        and hits / selected >= min_precision
+    )
+    return LocalizationResult(hits, selected, mask_size, passed)
