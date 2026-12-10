@@ -3,6 +3,8 @@
 import argparse
 from urllib.error import HTTPError, URLError
 
+from pydantic import ValidationError
+
 from app.core.settings import Settings
 from app.engine.private_storage import install_private_asset, verify_private_asset
 from app.services.content import load_pack
@@ -12,8 +14,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     try:
         settings = Settings()
-    except Exception:  # noqa: BLE001 - never expose configuration input
-        parser.exit(1, "Synthetic staging settings could not be loaded.\n")
+    except ValidationError as exc:
+        failures = sorted(
+            {
+                f"{'.'.join(str(part) for part in error['loc']) or 'settings'}: {error['msg']}"
+                for error in exc.errors(include_input=False)
+            }
+        )
+        parser.exit(1, f"Backend settings were rejected: {'; '.join(failures)}.\n")
+    except Exception as exc:  # noqa: BLE001 - do not expose configuration values
+        parser.exit(
+            1,
+            f"Backend settings could not be loaded ({type(exc).__name__}).\n",
+        )
 
     required = (
         settings.supabase_url,
