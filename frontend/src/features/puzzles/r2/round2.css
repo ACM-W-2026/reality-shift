@@ -1,0 +1,162 @@
+.round-two {
+  --archive-edge: color-mix(in srgb, var(--accent) 42%, #41515c);
+  display: grid;
+  gap: 0.65rem;
+}
+
+.round-two .tile-grid {
+  margin: 0.25rem 0;
+}
+
+.round-two .tile-grid button {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.r2-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.45rem 1rem;
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.r2-sector,
+.r2-file {
+  border: 1px solid var(--archive-edge);
+  border-left: 3px solid var(--accent);
+  background: linear-gradient(120deg, #172b35, #0d171e);
+  padding: 0.65rem 0.85rem;
+}
+
+.r2-hint-note {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.r2-sector h3,
+.r2-sector p,
+.r2-archive > p,
+.r2-feedback {
+  margin: 0;
+}
+
+.r2-sector h3 {
+  font-size: 0.96rem;
+}
+
+.r2-sector p {
+  margin-top: 0.2rem;
+  color: #c2d4dd;
+  font-size: 0.8rem;
+}
+
+.r2-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.scene .r2-actions .primary,
+.scene .r2-findings .primary {
+  margin-top: 0;
+}
+
+.r2-feedback {
+  min-height: 1.5em;
+  color: #d6eaf3;
+}
+
+.r2-archive[data-presentation="divergent"] .r2-file {
+  border-left-style: dashed;
+  background: linear-gradient(120deg, #242936, #0d171e);
+}
+
+.r2-file-grid,
+.r2-findings fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  align-items: start;
+}
+
+.r2-file summary {
+  cursor: pointer;
+  min-height: 1.7rem;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.r2-file dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.75rem;
+  color: #d0dbe4;
+  font-size: 0.85rem;
+}
+
+.r2-file dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.r2-file ul {
+  padding-inline-start: 1rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.r2-findings fieldset {
+  border: 1px solid var(--archive-edge);
+  padding: 0.75rem;
+  margin: 0 0 0.65rem;
+  min-inline-size: 0;
+}
+
+.r2-findings fieldset > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.r2-findings legend {
+  padding-inline: 0.3rem;
+  font-weight: 700;
+}
+
+.r2-findings input,
+.r2-findings select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0.25rem 0 0;
+  padding: 0.45rem;
+  color: #f4f7fa;
+  color-scheme: dark;
+  background: #101c24;
+  border: 1px solid #62737d;
+  border-radius: 3px;
+  font: inherit;
+}
+
+.r2-file summary:focus-visible,
+.r2-findings :is(input, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .r2-file-grid,
+  .r2-findings fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .r2-file {
+    padding-block: 0.8rem;
+  }
+}
