@@ -70,16 +70,16 @@ export async function assertNoHorizontalOverflow(page: Page, contextLabel = 'pag
 export async function assertHealthyLayout(page: Page, contextLabel = 'page'): Promise<void> {
   await assertNoHorizontalOverflow(page, contextLabel)
 
-  const brokenImages = await page.evaluate(() => {
+  const brokenImages = () => page.evaluate(() => {
     return Array.from(document.querySelectorAll('img'))
       .filter(img => {
         const style = window.getComputedStyle(img)
         return style.display !== 'none' && style.visibility !== 'hidden' && img.getClientRects().length > 0
       })
       .filter(img => !img.complete || img.naturalWidth === 0)
-      .map(img => img.getAttribute('src') ?? img.alt ?? 'unknown-img')
+      .map(img => img.currentSrc || img.alt || 'unknown-img')
   })
-  expect(brokenImages, `Broken visible images on ${contextLabel}`).toEqual([])
+  await expect.poll(brokenImages, { message: `Broken visible images on ${contextLabel}` }).toEqual([])
 
   const clippedControls = await page.evaluate(() => {
     const vw = window.innerWidth
