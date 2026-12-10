@@ -23,7 +23,7 @@ export function BoardView({ token, revoked, exit }: { token: string; revoked: ()
   const query = useQuery({
     queryKey: ['operations-board', token], gcTime: 0, retry: false,
     // Recheck a hidden board and recover from a dropped notice.
-    refetchInterval: 15000,
+    refetchInterval: 60000,
     queryFn: ({ signal }) => operation<Board>('/api/v1/leaderboard', token, undefined, signal),
   })
   const refresh = useCallback(() => { void query.refetch() }, [query.refetch])

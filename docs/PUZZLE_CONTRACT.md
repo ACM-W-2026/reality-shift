@@ -22,7 +22,7 @@ The [Python evaluator protocol](../backend/app/engine/evaluator.py) defines the 
 
 Publish each module's public payload, submission and feedback types alongside its component. Narrow incoming JSON at the render boundary. Call `submit(answer)` with only the puzzle fields. The shell attaches the step ID, UUID and expected revision. The return value includes backend feedback, point delta and state. Keep draft inputs local and use the supplied `progress`, `decisions` and `evidence` to render authoritative status. Use `fetchAsset(id)` for earned blobs and `downloadAsset(id)` for downloads. Revoke any object URL created by the component on cleanup.
 
-The synthetic example pairs [SyntheticEvaluator](../backend/app/engine/synthetic.py) with [Rehearsal](../frontend/src/features/puzzles/Rehearsal.tsx). Its `sum` step projects `operands: [number, number]` and a rehearsal flag. It validates `{answer: integer}` and returns `{message: string}` plus the shared verdict and credit. The shell builds this renderer only in development.
+The synthetic example pairs [SyntheticEvaluator](../backend/app/engine/synthetic.py) with [Rehearsal](../frontend/src/features/puzzles/Rehearsal.tsx). Its `sum` step projects `operands: [number, number]` and a rehearsal flag. It validates `{answer: integer}` and returns `{message: string}` plus the shared verdict and credit. The shell includes this renderer in development and explicit staging builds.
 
 ## Optional evaluator hooks
 

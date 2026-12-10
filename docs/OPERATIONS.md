@@ -29,7 +29,16 @@ For the Chromium suite, create a fresh synthetic event. Set `REHEARSAL_TEAM_FILE
 
 Rank by score descending, Deep Dive depth descending, elapsed milliseconds ascending, then hints consumed ascending. Participant UUID ascending is the provisional fallback for an otherwise exact tie. The current elapsed metric is wall time from the first puzzle start to completion, or to the snapshot time for active participants. Pauses and gaps between rounds count in this provisional metric. The projector formats elapsed time to whole seconds while tie-breaks use milliseconds.
 
-Pending reviews award zero incremental score and depth. Provisional rows show any already committed score and depth. Final results include resolved reviews, with no score mutation available once finalized. Final CSV export is organiser-only. Visibility is available live, hidden, or final-only, with final-only release occurring when the organiser finalizes. Organisers always see the board.
+Deep Dive unlisted responses receive two provisional raw points. Approval
+replaces those points with the selected rarity tier and rejection removes
+them. Review decisions apply once under the participant transaction lock.
+The engine recalculates the capped score and leaderboard depth from persisted
+raw depth and the current run's review adjustments. See the
+[Round 3 scoring policy](workstreams/round-3-status.md).
+
+Final results include resolved reviews. Final CSV export is organiser-only.
+Leaderboard visibility can be live, hidden or final-only. Organisers can
+always see the board.
 
 ## Production Deep Dive evaluator
 

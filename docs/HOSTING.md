@@ -1,0 +1,51 @@
+# Reality Shift hosting and recovery
+
+Render Free serves the static SPA and one Singapore FastAPI worker. Supabase Free in Mumbai stores PostgreSQL state and private release objects. Keep the workspace on free plans. Check usage before opening the lobby. [Render Free](https://render.com/docs/free) · [Supabase Free](https://supabase.com/pricing)
+
+## Synthetic rehearsal
+
+- [Website](https://reality-shift-staging-web.onrender.com/) · [API readiness](https://reality-shift-staging-api.onrender.com/health/ready)
+- Keep staging on the synthetic pack and `EVENT_SLUG=hosted-rehearsal`. Use a separate synthetic event for capacity tests. Wait for Render to mark the replacement live and verify the organiser state before generating any test codes.
+- Before admission, visit readiness and allow time for a cold start. In the organiser console, confirm the correct event, create individual access codes and distribute them privately. Verify a participant can log in and the projector receives updates. Open the investigation only after these checks.
+- Keep `DB_POOL_SIZE=10`, `DB_MAX_OVERFLOW=2` and `DB_POOL_TIMEOUT_SECONDS=8`. Use the Supabase session pooler for remote IPv4 with TLS. Keep database and Storage credentials in backend secrets. Keep client roles away from game tables and the private bucket.
+
+## Production activation after integrated gameplay verification
+
+1. Locally verify the approved release against the owner’s checksums. Run `PYTHONPATH=backend backend/.venv/bin/python scripts/upload-private-release.py --verify-local "$release_dir"`. With the approved project URL and service role credential in the operator shell, run the same command without `--verify-local` to upload and read back every object. The upload refuses overwrites. Verify the destination bucket is private and anonymous/client roles lack object access before uploading.
+2. Pin `APP_ENV=production`, `ENABLE_SYNTHETIC=false`, `ENABLE_PARTIAL_REHEARSAL=false`, `PACK_RELEASE=2026-12-10-final`, `PRIVATE_DATA_DIR=/tmp/reality-shift/2026-12-10-final`, `PACK_STORAGE_BUCKET=reality-shift-private` and `PACK_STORAGE_OBJECT=2026-12-10-final/backend.zip`. Set `PACK_ARCHIVE_SHA256` to the storage plan’s backend archive checksum and `PACK_FINGERPRINT` to the loader pin from the owner handoff. Set the provisioned production `EVENT_SLUG`, exact HTTPS frontend `CORS_ORIGINS`, TLS `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Deploy a production frontend build with its HTTPS API origin.
+3. Back up the database, run `alembic upgrade head` with the authorised operator connection, and provision the event using the same pack and approved event policy. Set organiser credentials out of band. Manually deploy the approved commit. Readiness must pass after startup and restart before issuing production codes.
+4. Startup validates the bootstrap SHA-256, downloads each runtime object once to ephemeral disk, checks the manifest and loader fingerprint, then atomically installs the pack. The private bucket serves the backend only. The app delivers earned assets through session bound capabilities. Fetch images on demand and reuse the current view’s in-memory blobs within the session. Keep masks, the archive and runtime filenames out of public URLs and builds.
+5. One complete assigned set is at most 12.32 MB. At 60 players that is about 739 MB of API outbound image data for one complete pass, before repeats and other traffic. A full backend bootstrap is about 36.04 MB of Supabase egress each time a clean instance starts. These figures are estimates. Compare recorded consumption against workspace quotas before repeating tests. [Supabase object limits](https://supabase.com/docs/guides/storage/uploads/file-limits) · [Render outbound traffic](https://render.com/docs/outbound-bandwidth)
+6. After the event, close submissions, export scores and verify the export. Keep the approved offline copy and database backup with the organiser. Remove hosted confidential materials after the retention decision, then suspend resources that are no longer needed.
+
+## LAN and offline recovery
+
+1. Prepare dependencies and the approved private pack before travel. Put `DATABASE_URL`, `EVENT_SLUG` and absolute `PRIVATE_DATA_DIR` in the mode 0600 `backend/private/lan.env`. Run `LAN_IP=<host-private-ip> scripts/lan-start.sh` and stop with `scripts/lan-stop.sh`. This builds the frontend with the LAN API address and exact CORS origin. Allow inbound TCP 4173 and 8000 on the trusted local network. On a second device, open `http://<host-private-ip>:4173` and verify participant login, organiser console and projector. If venue Wi-Fi isolates devices, use a dedicated private router with peer connectivity.
+2. For shared hosted PostgreSQL, freeze submissions and pause active timers from the organiser console, then suspend the cloud API and confirm it cannot serve writes before starting the LAN API. Share the new LAN URL and have participants sign in again with their existing codes. Verify scores and timers before resuming. Stop and verify the LAN API is down before re-enabling the cloud API. If you cannot confirm cloud shutdown, leave the shared database alone.
+3. For offline recovery, make logical backups before opening and at planned checkpoints. Use a mode 0600 PostgreSQL service/pass file with TLS for the source. Run `umask 077` followed by `pg_dump --format=custom --schema=public --file="$backup_file" --dbname=service=reality-source`. Record the UTC time and checksum and keep the dump encrypted. Prepare local PostgreSQL 17 ahead of time. Verify the checksum, create a fresh empty local database and use `pg_restore --exit-on-error --single-transaction --no-owner --no-acl --dbname=service=reality-restore "$backup_file"`. Verify the migration revision, event slug, fingerprint and sampled scores and evidence. Start LAN using this local database.
+4. The offline snapshot loses progress from its capture time to the interruption. Announce the cutoff, keep submissions frozen until sample sign-ins and timer state are checked, and apply one organiser-approved replay or timer adjustment to everyone affected. Use original investigator codes or rotate missing codes in the organiser console. Retain both copies for reconciliation and choose a single source of official scores. Do not write the offline database back over the hosted event.
+
+## Foundation CI owner check
+
+GitHub lists Foundation CI as active (`446721140`) with 0 workflow runs and no repository runs in the accessible view. The checked-in workflow has push filters for `main`, `preview` and `feature/**` and a pull request trigger, with no manual-dispatch trigger. All three pinned GitHub-authored action commits resolve. The repository Actions policy API returned HTTP 403 to the current collaborator, whose repository permissions lack admin access. An active workflow listing alone cannot establish whether organisation policy currently permits runs.
+
+1. Repository owner opens **ACM-W-2026/reality-shift → Settings → Actions → General** and verifies Actions is enabled and the approved policy permits the pinned `actions/checkout`, `actions/setup-python` and `actions/setup-node` actions. Keep read-only token defaults and branch protections.
+2. If locked or overridden, organisation owner opens **ACM-W-2026 → Settings → Actions → General** and checks allowed repositories and action/pin policy for this repo. If GitHub itself reports Actions disabled for the account/repo, contact GitHub Support. [GitHub Actions settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository)
+3. After authorised publication, use a push to `feature/deployment-readiness` or open its PR to `preview`. Inspect the Actions tab and the exact commit's checks. If there is still no run, give the owner the SHA, event timestamp and sender, and have them confirm the push used normal developer credentials. Events generated using a workflow's `GITHUB_TOKEN` do not recursively start most workflows. Review GitHub's event/audit evidence before assigning a cause. [Workflow trigger rules](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow)
+
+## Historical local verification on December 10, 2026
+
+The deployment-readiness branch used isolated PostgreSQL 14 because the local Docker daemon was unavailable. The checked-in Compose and CI target is PostgreSQL 17. Fresh migrations and the 0004 → 0005 upgrade reached `0005_revealed_hint_text`, and a synthetic logical dump restored to a separate DB at the same head with 462 participant rows and 946 award records. Backend tests reported 96 passed and three private-pack tests skipped. Four frontend unit tests and four Chromium end-to-end tests passed. Lint, type checking, generated contracts and both static build modes passed. The production bundle excluded the synthetic renderer and source maps. A build without the API origin failed as intended.
+
+The healthy local run held 150 participant, one organiser and one projector stream, performed 150 concurrent submissions and observed 1,076 HTTP requests with zero unexpected HTTP failures or SSE disconnects. It deliberately closed and reopened one participant stream and then replaced the participant session by signing in again.
+
+| Local operation | Samples | p50 ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Participant sign-in | 150 | 484.14 | 496.97 | 505.54 |
+| State snapshot | 601 | 496.95 | 1,168.04 | 1,187.57 |
+| Participant SSE initial sync | 151 | 455.70 | 642.62 | 655.66 |
+| Puzzle start | 150 | 707.17 | 757.70 | 765.31 |
+| Submission | 150 | 1,418.84 | 1,557.56 | 1,565.56 |
+| Leaderboard snapshot | 3 | 21.72 | 21.87 | 21.87 |
+
+In the separate restart drill all 152 streams disconnected at the controlled process restart and all 152 reconnected. The participant's score survived reauthentication and a stale bearer was rejected. These were loopback HTTP runs with a local database, with synthetic answers only. Hosted HTTPS, venue networking, CPU, memory, connection utilization and the provider restore path still need measurement. The Render dashboard required sign-in and the connected Vercel workspace did not expose a matching project.

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Dialog, PuzzleHeading, StateMessage } from '../../components/Workspace'
 import { puzzleComponent } from '../puzzles/registry'
 import { saveEvidence } from './commands'
@@ -7,7 +7,7 @@ import { decisions, rounds } from './catalog'
 import { Scene } from '../../components/cinematic/Scene'
 import { Results, RoundIntro, Workspace } from './Workspace'
 
-const Rehearsal = import.meta.env.DEV ? lazy(() => import('../puzzles/Rehearsal')) : null
+const Rehearsal = (import.meta.env.DEV || import.meta.env.MODE === 'staging') ? lazy(() => import('../puzzles/Rehearsal')) : null
 type Choice = TeamState['decisions'][number]['choice']
 const perspectives: Record<Choice, string> = {
   original: 'Chronological reference index', divergent: 'Divergence reference index',
@@ -29,9 +29,20 @@ interface Props {
   onLogout: () => Promise<void>
 }
 
+function OriginMarker({ blob }: { blob: Blob }) {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    const value = URL.createObjectURL(blob)
+    setUrl(value)
+    return () => URL.revokeObjectURL(value)
+  }, [blob])
+  return url ? <img src={url} alt="Restored breach-origin marker" width={320} /> : null
+}
+
 export default function LiveWorkspace({
   state, status, clockOffset, onRefresh, onStart, onDecision, onAction, onSubmit, onAsset, onLogout,
 }: Props) {
+  const [origin, setOrigin] = useState<{ id: string; blob: Blob }>()
   const [briefingReady, setBriefingReady] = useState(false)
   const [seen, setSeen] = useState<string[]>([])
   const [selection, setSelection] = useState<{ round: string; choice: Choice }>()
@@ -72,6 +83,14 @@ export default function LiveWorkspace({
       ))}
       onExit={exit}>
       {state.final_report && <>
+        <p>Investigator {state.display_name} · Set {state.final_report.assigned_set}</p>
+        <p>Source {state.final_report.selected_source ?? 'Unrecorded'}</p>
+        <p>Route {state.final_report.route?.join(' → ') ?? 'Unrecorded'} · Cost {state.final_report.route_cost ?? 'Unrecorded'}</p>
+        <p>Evidence cards selected {state.final_report.selected_card_ids?.length ?? 0}</p>
+        <p>Accusation {state.final_report.accusation ?? 'Unrecorded'}</p>
+        <p>Codeword {state.final_report.codeword_correct == null ? 'Unrecorded' : state.final_report.codeword_correct ? 'Verified' : 'Incorrect'}</p>
+        <p>{Object.entries(state.final_report.round_points ?? {}).map(([round, points]) => `${round.toUpperCase()} ${points}`).join(' · ')}</p>
+        <ul>{state.progress.map(puzzle => <li key={puzzle.puzzle_id}>{puzzle.puzzle_id} · {puzzle.status} · {puzzle.points}/{puzzle.max_points}</li>)}</ul>
         <p>Accusation outcome {state.final_report.accusation_outcome}</p>
         {state.final_report.deep_dive_depth != null && <p>Deep Dive depth {state.final_report.deep_dive_depth}</p>}
       </>}
@@ -123,6 +142,17 @@ export default function LiveWorkspace({
       {decision ? (
         <div className="decision">
           <h2>Butterfly decision</h2>
+          {decision.round_id === 'r3' && state.evidence.filter(record => record.evidence_id === 'breach-origin').map(record =>
+            <div key={record.evidence_id}>
+              <p>{record.summary}</p>
+              {record.asset_ids.map(id => <button key={id} disabled={busy}
+                onClick={() => void run(async () => {
+                  const blob = await onAsset(id)
+                  setOrigin({ id, blob })
+                })}>View breach-origin marker</button>)}
+              {origin && record.asset_ids.includes(origin.id) && <OriginMarker blob={origin.blob} />}
+            </div>)}
+
           {decision.choices.map(choice => (
             <button key={choice} disabled={busy} aria-pressed={selected === choice}
               onClick={() => setSelection({ round: decision.round_id, choice })}>

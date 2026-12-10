@@ -1,19 +1,87 @@
+# Synthetic rehearsal only. Create production manually after release approval.
 services:
   - type: web
-    name: reality-shift-api
+    name: reality-shift-staging-web
+    runtime: static
+    branch: feature/deployment-readiness
+    autoDeployTrigger: "off"
+    rootDir: frontend
+    buildCommand: npm ci && npm run build -- --mode staging
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_ORIGIN
+        sync: false
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=()
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+  - type: web
+    name: reality-shift-staging-api
     runtime: python
-    branch: main
+    region: singapore
+    branch: feature/deployment-readiness
     plan: free
     autoDeployTrigger: "off"
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port "$PORT" --no-access-log
+    startCommand: ./bin/start-hosted
     healthCheckPath: /health/ready
     envVars:
+      - key: PRIVATE_DATA_DIR
+        value: /tmp/reality-shift/synthetic-v1
+      - key: SUPABASE_URL
+        value: https://iqlarszzlesiqtbsrjdr.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: PACK_STORAGE_BUCKET
+        value: reality-shift-private
+      - key: PACK_STORAGE_OBJECT
+        value: synthetic/synthetic-v1/assets/briefing.txt
+      - key: SYNTHETIC_PACK_RELEASE
+        value: synthetic-v1
+      - key: SYNTHETIC_ASSET_SHA256
+        value: a9fdb78c12106a77b7d48645d495d5cf3cbccb61f90028bbc9e73d85b7073777
+      - key: SYNTHETIC_PACK_FINGERPRINT
+        value: 0ec66d262ac7777b881697362b5be5c089feafc9ffb5f564ebf414033289a999
       - key: APP_ENV
-        value: production
+        value: staging
+      - key: ENABLE_SYNTHETIC
+        value: "true"
+      - key: EVENT_SLUG
+        value: hosted-rehearsal
       - key: PYTHON_VERSION
         value: "3.13.11"
+      - key: STREAM_TOTAL_CAP
+        value: "90"
+      - key: STREAM_IP_CAP
+        value: "80"
+      - key: DB_POOL_SIZE
+        value: "10"
+      - key: DB_MAX_OVERFLOW
+        value: "2"
+      - key: DB_POOL_TIMEOUT_SECONDS
+        value: "8"
+      - key: STREAM_HEARTBEAT_SECONDS
+        value: "15"
       - key: DATABASE_URL
         sync: false
       - key: CORS_ORIGINS

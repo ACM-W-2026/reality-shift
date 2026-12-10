@@ -77,6 +77,10 @@ class Investigation:
             history=tuple(self.decisions[i].choice for i in sorted(self.decisions)),
             step_state=deepcopy(row.step_state),
             evidence_ids=frozenset(self.evidence),
+            review_depth=reviewed_depth(self.db, self.team.id)
+            if puzzle == "deep-dive"
+            else 0,
+            verified_links=self.content.verified_links,
             prior_states={
                 p.puzzle_id: deepcopy(p.step_state)
                 for p in self.progress.values()
@@ -108,7 +112,10 @@ class Investigation:
         return check is None or check(self.context(row), index)
 
     def final_report(self):
-        seal = self.progress["evidence-seal"].step_state.get("accusation_correct")
+        seal_state = self.progress["evidence-seal"].step_state
+        seal = seal_state.get("accusation_correct")
+        network = self.progress["access-network"].step_state
+        route = self.progress["dijkstra"].step_state
         depth = self.progress["deep-dive"].step_state.get("depth")
         depth = depth if type(depth) is int and depth >= 0 else None
         review_depth = reviewed_depth(self.db, self.team.id)
@@ -123,6 +130,17 @@ class Investigation:
                 else "unrecorded"
             ),
             deep_dive_depth=depth,
+            assigned_set=self.team.set_id,
+            round_points={
+                round_id: sum(self.progress[p.id].points for p in puzzles)
+                for round_id, puzzles in ROUNDS.items()
+            },
+            selected_source=network.get("selected_source"),
+            route=route.get("route"),
+            route_cost=route.get("cost"),
+            selected_card_ids=seal_state.get("selected_card_ids", []),
+            accusation=seal_state.get("accusation"),
+            codeword_correct=seal_state.get("codeword_correct"),
         )
 
     def snapshot(self):
@@ -293,6 +311,7 @@ class Investigation:
             self.team.round_deadline = self.now + timedelta(seconds=duration)
         self.set_step(row, self.pack.evaluators[puzzle_id].start(self.context(row)))
         row.status = "active"
+        self.unlock_stage(row)
         self.changes.append(("puzzle_started", {"puzzle_id": puzzle_id}))
         return {}
 
@@ -342,6 +361,19 @@ class Investigation:
                     )
         return added
 
+    def unlock_stage(self, row):
+        evaluator = self.pack.evaluators[row.puzzle_id]
+        stage_evidence = getattr(evaluator, "stage_evidence", None)
+        if stage_evidence is None:
+            return []
+        ids = stage_evidence(row.step_id)
+        handoff = self.content.manifest.puzzles[row.puzzle_id]
+        if not set(ids) <= self.content.manifest.evidence.keys() or set(ids) & set(
+            handoff.solved_evidence + handoff.recovery_evidence
+        ):
+            raise ValueError("Invalid intermediate evidence declaration")
+        return self.unlock(ids)
+
     def advance(self, row, status):
         row.status = status
         row.step_deadline = None
@@ -354,6 +386,21 @@ class Investigation:
             self.changes.append(("game_completed", {}))
         else:
             self.team.round_deadline = None
+
+    def recalculate_depth_score(self, row):
+        score = getattr(self.pack.evaluators[row.puzzle_id], "score_from_depth", None)
+        if score is None:
+            return False
+        depth = row.step_state.get("depth", 0) + reviewed_depth(self.db, self.team.id)
+        row.points = score(depth, row.step_state, self.policy.deep_dive_scoring)
+        recovery = self.db.get(Recovery, (self.team.id, row.puzzle_id))
+        if recovery is not None:
+            rule = self.policy.puzzles[row.puzzle_id]
+            if recovery.kind == "assisted":
+                row.points = max(0, row.points - rule.assistance_penalty)
+            else:
+                row.points = min(row.points, rule.timeout_credit_cap)
+        return True
 
     def apply_evaluation(self, row, result: Evaluation):
         handoff = self.content.manifest.puzzles[row.puzzle_id]
@@ -372,11 +419,13 @@ class Investigation:
             self.set_step(row, result.next_step)
         elif result.state is not None:
             row.step_state = result.state
+        self.recalculate_depth_score(row)
+        stage_evidence = self.unlock_stage(row) if result.next_step is not None else []
         evidence = list(result.evidence_ids)
         if result.solved:
             evidence.extend(handoff.solved_evidence)
             self.advance(row, "solved")
-        return self.unlock(evidence)
+        return stage_evidence + self.unlock(evidence)
 
     def submit(self, puzzle_id, body):
         row = self.require_current(puzzle_id, {"active"})
@@ -393,11 +442,21 @@ class Investigation:
         record_referral(self, row, body, evaluator, result)
         row.attempts += 1
         unlocked = self.apply_evaluation(row, result)
-        limit = self.policy.puzzles[puzzle_id].attempt_limit
+        limit = (
+            None
+            if getattr(evaluator, "counts_mistakes", False)
+            else self.policy.puzzles[puzzle_id].attempt_limit
+        )
         exhausted = getattr(evaluator, "is_exhausted", None)
-        if not result.solved and (
-            (limit is not None and row.attempts >= limit)
-            or (exhausted is not None and exhausted(self.context(row)))
+        if (
+            not result.solved
+            and (
+                result.next_step is None or not getattr(evaluator, "fixed_steps", False)
+            )
+            and (
+                (limit is not None and row.attempts >= limit)
+                or (exhausted is not None and exhausted(self.context(row)))
+            )
         ):
             row.status = "exhausted"
         delta = row.points - before
@@ -469,13 +528,21 @@ class Investigation:
         puzzle = row.puzzle_id
         rule = self.policy.puzzles[puzzle]
         before = row.points
-        if timed_out:
-            row.points = min(before, rule.timeout_credit_cap)
-        else:
-            row.points = max(0, before - rule.assistance_penalty)
+        evaluator = self.pack.evaluators[puzzle]
+        if not getattr(evaluator, "preserve_recovery_credit", False):
+            if timed_out:
+                row.points = min(before, rule.timeout_credit_cap)
+            else:
+                row.points = max(0, before - rule.assistance_penalty)
         kind = "timed_out" if timed_out else "assisted"
         handoff = self.content.manifest.puzzles[puzzle]
-        row.step_state = handoff.recovery_state
+        fallback = deepcopy(handoff.recovery_state)
+        recover_state = getattr(evaluator, "recover_state", None)
+        row.step_state = (
+            recover_state(self.context(row), fallback, timed_out=timed_out)
+            if recover_state is not None
+            else fallback
+        )
         unlocked = self.unlock(handoff.recovery_evidence)
         delta = row.points - before
         self.db.add(

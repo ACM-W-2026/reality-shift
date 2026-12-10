@@ -140,6 +140,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organiser/participants/{team_id}/final-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Final Report */
+        get: operations["final_report_api_v1_organiser_participants__team_id__final_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organiser/results.csv": {
         parameters: {
             query?: never;
@@ -420,6 +437,21 @@ export interface components {
              */
             round_id: "r1" | "r2" | "r3";
         };
+        /** DeepDiveScoring */
+        DeepDiveScoring: {
+            /**
+             * Rounding
+             * @default half_up
+             * @enum {string}
+             */
+            rounding: "half_up" | "half_even";
+            /**
+             * Unlisted
+             * @default reconcile
+             * @enum {string}
+             */
+            unlisted: "reconcile" | "exclude_from_score";
+        };
         /** ErrorDetail */
         ErrorDetail: {
             /** Code */
@@ -456,6 +488,7 @@ export interface components {
         };
         /** EventPolicy */
         EventPolicy: {
+            deep_dive_scoring?: components["schemas"]["DeepDiveScoring"];
             /**
              * Leaderboard Visibility
              * @enum {string}
@@ -525,13 +558,31 @@ export interface components {
         };
         /** FinalReport */
         FinalReport: {
+            /** Accusation */
+            accusation?: string | null;
             /**
              * Accusation Outcome
              * @enum {string}
              */
             accusation_outcome: "confirmed" | "incorrect" | "unrecorded";
+            /** Assigned Set */
+            assigned_set?: ("A" | "B" | "C") | null;
+            /** Codeword Correct */
+            codeword_correct?: boolean | null;
             /** Deep Dive Depth */
             deep_dive_depth: number | null;
+            /** Round Points */
+            round_points?: {
+                [key: string]: number;
+            };
+            /** Route */
+            route?: string[] | null;
+            /** Route Cost */
+            route_cost?: number | null;
+            /** Selected Card Ids */
+            selected_card_ids?: string[];
+            /** Selected Source */
+            selected_source?: string | null;
         };
         /** Input */
         Input: Record<string, never>;
@@ -1969,6 +2020,100 @@ export interface operations {
             };
             /** @description Request body is too large */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    final_report_api_v1_organiser_participants__team_id__final_report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
