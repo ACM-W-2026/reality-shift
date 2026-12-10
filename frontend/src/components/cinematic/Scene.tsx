@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 import './transition.css'
 import {ScreenTransition} from './Upgrade'
 import { Atmosphere } from './Atmosphere'
-const images = import.meta.glob('../../assets/cinematic/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string,string>
+// The hosted CSP permits same-origin image files.
+const images = import.meta.glob('../../assets/cinematic/*.webp', { eager: true, query: '?url&no-inline', import: 'default' }) as Record<string,string>
 export type Theme = 'hero' | 'briefing' | 'r1' | 'r2' | 'r3' | 'r4'
 export function Scene({theme, children}: {theme:Theme;children:ReactNode}) {
  const root=useRef<HTMLElement>(null)
