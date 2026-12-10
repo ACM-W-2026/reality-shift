@@ -26,7 +26,7 @@ function needsAttention(team: Team) {
   return team.puzzle_status === 'exhausted' || team.timer?.status === 'expired' || team.recent_failed_attempts >= 3
 }
 
-function TeamTable({ state, open, credentialsPending }: { state: State; open: (draft: Draft) => void; credentialsPending: boolean }) {
+function TeamTable({ state, open, credentialsPending, exportReport }: { state: State; open: (draft: Draft) => void; credentialsPending: boolean; exportReport: (teamId: string) => void }) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
   const [set, setSet] = useState('all')
@@ -67,15 +67,16 @@ function TeamTable({ state, open, credentialsPending }: { state: State; open: (d
         ].filter((action): action is string => typeof action === 'string')
         return <TeamRows key={team.team_id} team={team} now={now} choices={choices}
           expanded={selected === team.team_id} toggle={() => select(selected === team.team_id ? undefined : team.team_id)}
-          open={open}/>
+          open={open} exportReport={exportReport}/>
       })}{!ordered.length && <tr><td colSpan={10}>No matching participants.</td></tr>}</tbody>
     </table></div>
   </section>
 }
 
-function TeamRows({ team, now, choices, expanded, toggle, open }: {
+function TeamRows({ team, now, choices, expanded, toggle, open, exportReport }: {
   team: Team; now: number; choices: string[]; expanded: boolean; toggle: () => void
   open: (draft: Draft) => void
+  exportReport: (teamId: string) => void
 }) {
   const remaining = team.timer?.deadline_at
     ? elapsed(Math.max(0, Date.parse(team.timer.deadline_at) - now))
@@ -90,7 +91,7 @@ function TeamRows({ team, now, choices, expanded, toggle, open }: {
       <td><span className={team.session_active ? 'ops-live-text' : 'ops-muted'}>{team.stream_connected ? 'Stream open' : team.session_active ? 'Signed in' : 'None'}</span></td>
       <td>{team.last_activity ? <time dateTime={team.last_activity}>{time(team.last_activity)}</time> : '—'}
         {team.recent_failed_attempts >= 3 && <small className="ops-warn">{team.recent_failed_attempts} failed in 5 min</small>}</td>
-      <td>{choices.length ? <button aria-expanded={expanded} aria-label={`Manage ${team.display_name}`} onClick={toggle}>Manage</button> : '—'}</td>
+      <td>{choices.length ? <button aria-expanded={expanded} aria-label={`Manage ${team.display_name}`} onClick={toggle}>Manage</button> : null}{team.phase === 'completed' && <button onClick={() => exportReport(team.team_id)}>Download report</button>}</td>
     </tr>
     {expanded && choices.length > 0 && <tr><td colSpan={10} className="ops-team-actions">
       <div className="ops-actions">{choices.map(action => <button key={action} onClick={() => open({ action, label: titles[action], team })}>{titles[action]}</button>)}</div>
@@ -293,6 +294,18 @@ function Console({ token, leave }: { token: string; leave: () => void }) {
     }
   }
 
+  async function exportReport(teamId: string) {
+    setExportError('')
+    try {
+      const response = await apiFetch(`/api/v1/organiser/participants/${teamId}/final-report`, {}, token)
+      if ([401, 403].includes(response.status)) { leave(); return }
+      if (!response.ok) throw new Error('Unable to download investigation report.')
+      downloadBlob(`investigation-${teamId}.json`, await response.blob())
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : 'Report download failed.')
+    }
+  }
+
   async function signOut() {
     setSigningOut(true)
     setExportError('')
@@ -358,7 +371,7 @@ function Console({ token, leave }: { token: string; leave: () => void }) {
           {!state.finalized_at && <button className="ops-primary" disabled={!!credentials?.length} onClick={() => setDraft({ action: 'create_teams', label: titles.create_teams })}>+ Create participants</button>}
         </nav>
         <div className="ops-grid">
-          {tab === 'teams' && <TeamTable state={state} open={setDraft} credentialsPending={!!credentials?.length}/>}
+          {tab === 'teams' && <TeamTable state={state} open={setDraft} credentialsPending={!!credentials?.length} exportReport={teamId => void exportReport(teamId)}/>}
           {tab === 'reviews' && <ReviewQueue token={token} state={state} open={setDraft}/>}
           {tab === 'standings' && <Standings token={token}/>}
           {tab === 'policy' && <Policy state={state}/>}

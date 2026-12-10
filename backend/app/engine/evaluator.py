@@ -19,6 +19,7 @@ class Context:
     step_state: JSONObject
     evidence_ids: frozenset[str]
     prior_states: dict[PuzzleId, JSONObject]
+    verified_links: JSONObject = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
