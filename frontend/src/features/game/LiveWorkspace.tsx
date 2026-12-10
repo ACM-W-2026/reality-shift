@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Dialog, PuzzleHeading, StateMessage } from '../../components/Workspace'
 import { puzzleComponent } from '../puzzles/registry'
 import { saveEvidence } from './commands'
@@ -29,9 +29,20 @@ interface Props {
   onLogout: () => Promise<void>
 }
 
+function OriginMarker({ blob }: { blob: Blob }) {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    const value = URL.createObjectURL(blob)
+    setUrl(value)
+    return () => URL.revokeObjectURL(value)
+  }, [blob])
+  return url ? <img src={url} alt="Restored breach-origin marker" width={320} /> : null
+}
+
 export default function LiveWorkspace({
   state, status, clockOffset, onRefresh, onStart, onDecision, onAction, onSubmit, onAsset, onLogout,
 }: Props) {
+  const [origin, setOrigin] = useState<{ id: string; blob: Blob }>()
   const [briefingReady, setBriefingReady] = useState(false)
   const [seen, setSeen] = useState<string[]>([])
   const [selection, setSelection] = useState<{ round: string; choice: Choice }>()
@@ -123,6 +134,17 @@ export default function LiveWorkspace({
       {decision ? (
         <div className="decision">
           <h2>Butterfly decision</h2>
+          {decision.round_id === 'r3' && state.evidence.filter(record => record.evidence_id === 'breach-origin').map(record =>
+            <div key={record.evidence_id}>
+              <p>{record.summary}</p>
+              {record.asset_ids.map(id => <button key={id} disabled={busy}
+                onClick={() => void run(async () => {
+                  const blob = await onAsset(id)
+                  setOrigin({ id, blob })
+                })}>View breach-origin marker</button>)}
+              {origin && record.asset_ids.includes(origin.id) && <OriginMarker blob={origin.blob} />}
+            </div>)}
+
           {decision.choices.map(choice => (
             <button key={choice} disabled={busy} aria-pressed={selected === choice}
               onClick={() => setSelection({ round: decision.round_id, choice })}>

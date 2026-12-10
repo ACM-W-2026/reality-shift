@@ -19,6 +19,7 @@ class Context:
     step_state: JSONObject
     evidence_ids: frozenset[str]
     prior_states: dict[PuzzleId, JSONObject]
+    review_depth: int = 0
 
 
 @dataclass(frozen=True)

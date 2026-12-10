@@ -420,6 +420,21 @@ export interface components {
              */
             round_id: "r1" | "r2" | "r3";
         };
+        /** DeepDiveScoring */
+        DeepDiveScoring: {
+            /**
+             * Rounding
+             * @default half_up
+             * @enum {string}
+             */
+            rounding: "half_up" | "half_even";
+            /**
+             * Unlisted
+             * @default reconcile
+             * @enum {string}
+             */
+            unlisted: "reconcile" | "exclude_from_score";
+        };
         /** ErrorDetail */
         ErrorDetail: {
             /** Code */
@@ -456,6 +471,7 @@ export interface components {
         };
         /** EventPolicy */
         EventPolicy: {
+            deep_dive_scoring?: components["schemas"]["DeepDiveScoring"];
             /**
              * Leaderboard Visibility
              * @enum {string}
