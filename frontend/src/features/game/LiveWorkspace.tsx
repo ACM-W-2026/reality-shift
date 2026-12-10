@@ -83,6 +83,14 @@ export default function LiveWorkspace({
       ))}
       onExit={exit}>
       {state.final_report && <>
+        <p>Investigator {state.display_name} · Set {state.final_report.assigned_set}</p>
+        <p>Source {state.final_report.selected_source ?? 'Unrecorded'}</p>
+        <p>Route {state.final_report.route?.join(' → ') ?? 'Unrecorded'} · Cost {state.final_report.route_cost ?? 'Unrecorded'}</p>
+        <p>Evidence cards selected {state.final_report.selected_card_ids?.length ?? 0}</p>
+        <p>Accusation {state.final_report.accusation ?? 'Unrecorded'}</p>
+        <p>Codeword {state.final_report.codeword_correct == null ? 'Unrecorded' : state.final_report.codeword_correct ? 'Verified' : 'Incorrect'}</p>
+        <p>{Object.entries(state.final_report.round_points ?? {}).map(([round, points]) => `${round.toUpperCase()} ${points}`).join(' · ')}</p>
+        <ul>{state.progress.map(puzzle => <li key={puzzle.puzzle_id}>{puzzle.puzzle_id} · {puzzle.status} · {puzzle.points}/{puzzle.max_points}</li>)}</ul>
         <p>Accusation outcome {state.final_report.accusation_outcome}</p>
         {state.final_report.deep_dive_depth != null && <p>Deep Dive depth {state.final_report.deep_dive_depth}</p>}
       </>}

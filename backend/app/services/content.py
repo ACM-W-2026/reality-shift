@@ -3,7 +3,7 @@
 import hashlib
 import importlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -63,6 +63,8 @@ class SetContent:
     manifest: Manifest
     public: dict[PuzzleId, JSONObject]
     private: dict[PuzzleId, JSONObject]
+
+    verified_links: JSONObject = field(default_factory=dict)
 
     def asset_path(self, spec: AssetSpec) -> Path:
         return contained_file(self.root, spec.path)
@@ -213,6 +215,9 @@ def load_pack(
             prepare = getattr(evaluator, "prepare_content", None)
             if prepare is not None:
                 prepare(content)
+            validate_links = getattr(evaluator, "validate_links", None)
+            if validate_links is not None:
+                content.verified_links.update(validate_links(content))
         fingerprint[set_id] = {
             "manifest": manifest.model_dump(mode="json"),
             "public": content.public,

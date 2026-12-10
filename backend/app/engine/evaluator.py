@@ -20,6 +20,7 @@ class Context:
     evidence_ids: frozenset[str]
     prior_states: dict[PuzzleId, JSONObject]
     review_depth: int = 0
+    verified_links: JSONObject = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
