@@ -38,6 +38,12 @@ def test_ambiguous_aliases_are_not_silently_credited():
     assert match_answer("Alias", {"First": ["alias"], "Second": ["alias"]}) is None
 
 
+def test_apostrophes_and_hyphens_are_optional():
+    answers = {"Captain's Test-Case": []}
+    assert match_answer("captains test case", answers) == "Captain's Test-Case"
+    assert match_answer("captains testcase", answers) == "Captain's Test-Case"
+
+
 @pytest.mark.parametrize("value", [-1, 1.5, True])
 def test_invalid_depth(value):
     with pytest.raises(ValueError):

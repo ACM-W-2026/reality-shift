@@ -33,11 +33,11 @@ def depth_label(depth: int) -> str:
 def normalize_answer(value: str) -> str:
     value = unicodedata.normalize("NFKD", value.casefold())
     value = "".join(char for char in value if not unicodedata.combining(char))
-    # Punctuation inside names is removed; separators preserve word boundaries.
-    value = re.sub(r"['’ʼ.\-]", "", value)
+    # Treat punctuation and whitespace as equivalent boundaries before removing
+    # articles; joining afterward also accepts omitted hyphens and apostrophes.
     value = re.sub(r"[^\w\s]", " ", value)
     words = value.split()
-    return " ".join(word for word in words if word not in {"a", "an", "the"})
+    return "".join(word for word in words if word not in {"a", "an", "the"})
 
 
 def match_answer(value: str, answers: dict[str, list[str]]) -> str | None:
