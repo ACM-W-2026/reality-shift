@@ -8,19 +8,13 @@ import shutil
 import tarfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, build_opener
 
 from app.core.settings import Settings
 from app.engine.catalog import SET_IDS
+from app.engine.private_storage import open_private_object
 from app.services.content import load_pack
 
 MAX_BYTES = 1024**3
-
-
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
 
 
 def unpack(archive, target):
@@ -55,32 +49,50 @@ def unpack(archive, target):
                     shutil.copyfileobj(data, output)
 
 
-def install(parent, version, expected, archive_path, url):
+def install(
+    parent,
+    version,
+    expected,
+    archive_path,
+    url,
+    *,
+    storage=None,
+    expected_fingerprint=None,
+):
     if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", version):
         raise ValueError("Invalid release version")
     if not re.fullmatch(r"[0-9a-f]{64}", expected):
         raise ValueError("Expected a trusted SHA-256 checksum")
-    if not parent.is_absolute() or parent.resolve(strict=True) != parent:
-        raise ValueError("Use the absolute backend disk mount")
+    if not parent.is_absolute():
+        raise ValueError("Use an absolute backend-only pack path")
+    parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if parent.resolve(strict=True) != parent:
+        raise ValueError("Pack path must not traverse symlinks")
+    if url is not None:
+        raise ValueError("Use the private object storage source, not a download URL")
+    sources = sum((archive_path is not None, storage is not None))
+    if sources != 1:
+        raise ValueError("Select exactly one private pack source")
     target = parent / version
     if target.exists() or target.is_symlink():
         if (
             target.is_symlink()
+            or (target / ".archive-sha256").is_symlink()
             or (target / ".archive-sha256").read_text().strip() != expected
         ):
             raise ValueError("Release already exists with a different checksum")
-        return load_pack(target, synthetic=False).fingerprint
+        fingerprint = load_pack(target, synthetic=False).fingerprint
+        if expected_fingerprint and fingerprint != expected_fingerprint:
+            raise ValueError("Installed pack fingerprint mismatch")
+        return fingerprint
 
     with TemporaryDirectory(prefix=".incoming-", dir=parent) as staging:
         work = Path(staging)
         staged_archive = work / "pack.tar.gz"
         digest = hashlib.sha256()
         length = 0
-        if url:
-            address = urlsplit(url)
-            if address.scheme != "https" or not address.hostname or address.username:
-                raise ValueError("Pack source must be a private HTTPS download")
-            stream = build_opener(NoRedirect()).open(url, timeout=30)
+        if storage is not None:
+            stream = open_private_object(*storage)
         else:
             stream = archive_path.open("rb")
         with stream, staged_archive.open("xb") as output:
@@ -101,6 +113,8 @@ def install(parent, version, expected, archive_path, url):
         pack = load_pack(extracted, synthetic=False)
         if pack.synthetic:
             raise ValueError("Synthetic pack cannot be released")
+        if expected_fingerprint and pack.fingerprint != expected_fingerprint:
+            raise ValueError("Private pack fingerprint mismatch")
         extracted.rename(target)
         return pack.fingerprint
 
@@ -112,16 +126,35 @@ def main():
     try:
         settings = Settings()
         release = settings.private_data_dir
-        secret_url = os.environ.get("PACK_DOWNLOAD_URL")
-        if settings.app_env != "production" or bool(args.archive) == bool(secret_url):
-            raise ValueError("Select exactly one production release source")
+        storage_config = (
+            settings.supabase_url,
+            settings.supabase_service_role_key,
+            settings.pack_storage_bucket,
+            settings.pack_storage_object,
+        )
+        storage = storage_config if all(storage_config) else None
+        if (
+            settings.app_env != "production"
+            or (args.archive is not None) == (storage is not None)
+            or not settings.pack_archive_sha256
+            or not settings.pack_fingerprint
+            or settings.private_data_dir.name != os.environ.get("PACK_RELEASE")
+            or (
+                storage is not None
+                and settings.pack_storage_object
+                != f"production/{settings.private_data_dir.name}/pack.tar.gz"
+            )
+        ):
+            raise ValueError("Select one versioned, validated production pack source")
         os.umask(0o077)
         fingerprint = install(
             release.parent,
             release.name,
-            os.environ["PACK_ARCHIVE_SHA256"],
+            settings.pack_archive_sha256,
             args.archive,
-            secret_url,
+            None,
+            storage=storage,
+            expected_fingerprint=settings.pack_fingerprint,
         )
     except Exception:  # noqa: BLE001 - never report private input or signed URLs
         parser.exit(

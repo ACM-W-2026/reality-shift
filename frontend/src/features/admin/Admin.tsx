@@ -235,7 +235,7 @@ function Console({ token, leave }: { token: string; leave: () => void }) {
   const pending = useRef<{ signature: string; body: Record<string, unknown> } | undefined>(undefined)
   const queryClient = useQueryClient()
   const query = useQuery({
-    queryKey: ['operations-state', token], gcTime: 0, retry: false, refetchInterval: 15000,
+    queryKey: ['operations-state', token], gcTime: 0, retry: false, refetchInterval: 60000,
     queryFn: ({ signal }) => operation<State>('/api/v1/organiser/state', token, undefined, signal),
   })
   const refresh = useCallback(() => {

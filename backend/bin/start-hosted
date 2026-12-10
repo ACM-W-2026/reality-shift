@@ -3,15 +3,14 @@ set -eu
 
 case "${APP_ENV:-}" in
     production)
-        if [ -n "${PACK_DOWNLOAD_URL:-}" ]; then
-            python -m app.engine.stage_pack
-        fi
+        python -m app.engine.stage_pack
         if [ "$(cat "${PRIVATE_DATA_DIR:?}/.archive-sha256")" != "${PACK_ARCHIVE_SHA256:?}" ]; then
             echo "Installed production pack receipt does not match the release" >&2
             exit 1
         fi
         ;;
     staging)
+        python -m app.engine.stage_synthetic
         alembic upgrade head
         ;;
     *)

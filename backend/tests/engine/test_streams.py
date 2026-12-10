@@ -181,6 +181,34 @@ def test_live_sse_reconciles_deadline_and_closes_on_logout(
             assert notice["kind"] == "session_revoked"
 
 
+def test_live_sse_uses_event_updates_between_deadlines(
+    game_event, provision, monkeypatch
+):
+    from app.engine import streams
+
+    settings = game_event[0].model_copy(update={"stream_heartbeat_seconds": 0.1})
+    _, credentials = provision()
+    calls = 0
+    original = streams.sync_state
+
+    def count_sync(*args):
+        nonlocal calls
+        calls += 1
+        return original(*args)
+
+    monkeypatch.setattr(streams, "sync_state", count_sync)
+    with local_server(settings) as (base, _):
+        headers = login(base, credentials)
+        with httpx.stream(
+            "GET", base + f"{API}/stream/team", headers=headers
+        ) as response:
+            lines = response.iter_lines()
+            assert event(lines)["kind"] == "sync"
+            assert event(lines)["kind"] == "sync"
+            assert event(lines)["kind"] == "sync"
+            assert calls == 1
+
+
 def test_slow_write_releases_reservation():
     import asyncio
     from uuid import uuid4

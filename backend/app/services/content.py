@@ -146,7 +146,13 @@ def load_pack(
     if synthetic and partial_rehearsal:
         raise ValueError("Select only one rehearsal mode")
     if synthetic:
-        root = Path(__file__).resolve().parents[2] / "fixtures" / "synthetic"
+        configured = Path(private_dir)
+        synthetic_asset = configured / "assets" / "briefing.txt"
+        root = (
+            configured.resolve(strict=True)
+            if synthetic_asset.is_file()
+            else Path(__file__).resolve().parents[2] / "fixtures" / "synthetic"
+        )
         evaluators = dict.fromkeys(PUZZLES, SyntheticEvaluator())
     else:
         root = private_dir.resolve(strict=True)

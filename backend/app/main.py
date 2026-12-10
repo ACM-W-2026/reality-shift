@@ -20,6 +20,7 @@ from app.engine import streams
 from app.engine.broadcast import Broadcast
 from app.engine.errors import GameError
 from app.engine.http import BodyLimit
+from app.engine.private_storage import verify_private_asset
 from app.schemas.common import error_response
 from app.services.content import load_pack
 from app.services.limits import RateLimits
@@ -45,13 +46,14 @@ class SecurityHeaders:
                 )
                 if scope["path"].startswith("/api/v1"):
                     headers.setdefault("Cache-Control", "private, no-store")
-                if self.environment in {"staging", "production"}:
+                if self.environment in {"staging", "production", "lan"}:
                     if scope["path"] == "/health/ready":
                         headers["X-Reality-Shift-Environment"] = self.environment
-                    headers["Strict-Transport-Security"] = "max-age=31536000"
                     headers["Content-Security-Policy"] = (
                         "default-src 'none'; frame-ancestors 'none'"
                     )
+                    if self.environment in {"staging", "production"}:
+                        headers["Strict-Transport-Security"] = "max-age=31536000"
             await send(message)
 
         await self.app(scope, receive, secure_send)
@@ -59,7 +61,7 @@ class SecurityHeaders:
 
 def create_app(settings: Settings | None = None):
     settings = settings or Settings()
-    hosted = settings.hosted
+    protected_runtime = settings.protected_runtime
 
     @asynccontextmanager
     async def lifespan(api):
@@ -70,13 +72,36 @@ def create_app(settings: Settings | None = None):
             ScriptDirectory(
                 str(Path(__file__).resolve().parents[1] / "migrations")
             ).get_current_head()
-            if hosted
+            if protected_runtime
             else None
         )
         api.state.limits = RateLimits()
         api.state.operation_errors = deque(maxlen=40)
         api.state.broadcast = Broadcast(asyncio.get_running_loop(), settings)
         try:
+            if settings.app_env == "staging":
+                required = (
+                    settings.supabase_url,
+                    settings.supabase_service_role_key,
+                    settings.pack_storage_bucket,
+                    settings.pack_storage_object,
+                    settings.synthetic_pack_release,
+                    settings.synthetic_asset_sha256,
+                    settings.synthetic_pack_fingerprint,
+                )
+                if (
+                    not all(required)
+                    or not settings.private_data_dir.is_absolute()
+                    or settings.private_data_dir.name != settings.synthetic_pack_release
+                    or settings.pack_storage_object
+                    != f"synthetic/{settings.synthetic_pack_release}/assets/briefing.txt"
+                ):
+                    raise ValueError("Incomplete private synthetic pack configuration")
+                verify_private_asset(
+                    settings.private_data_dir,
+                    settings.synthetic_pack_release,
+                    settings.synthetic_asset_sha256,
+                )
             api.state.pack = (
                 load_pack(
                     settings.private_data_dir,
@@ -86,6 +111,11 @@ def create_app(settings: Settings | None = None):
                 if settings.event_slug
                 else None
             )
+            if (
+                settings.app_env == "staging"
+                and api.state.pack.fingerprint != settings.synthetic_pack_fingerprint
+            ):
+                raise ValueError("Synthetic pack fingerprint mismatch")
         except Exception:  # noqa: BLE001 - never log private pack validation inputs
             if engine is not None:
                 engine.dispose()
@@ -101,9 +131,9 @@ def create_app(settings: Settings | None = None):
     api = FastAPI(
         title="Reality Shift",
         lifespan=lifespan,
-        docs_url=None if hosted else "/docs",
-        redoc_url=None if hosted else "/redoc",
-        openapi_url=None if hosted else "/openapi.json",
+        docs_url=None if protected_runtime else "/docs",
+        redoc_url=None if protected_runtime else "/redoc",
+        openapi_url=None if protected_runtime else "/openapi.json",
     )
     for routes in (
         router,

@@ -66,7 +66,7 @@ class Rehearsal:
             **command(state),
         )
 
-    async def stream(self, audience, token, ready):
+    async def stream(self, audience, token, ready, *, reconnecting=False):
         route = f"{API}/stream/{audience}"
         while True:
             started = monotonic()
@@ -87,13 +87,18 @@ class Rehearsal:
                                     return
                                 if event == "sync" and first_sync:
                                     first_sync = False
-                                    if ready.is_set():
+                                    if reconnecting or ready.is_set():
                                         self.stream_events[
                                             f"{audience}:reconnected"
                                         ] += 1
-                                    else:
+                                    if not ready.is_set():
                                         ready.set()
-                                    self.latencies[f"sse_sync_{audience}"].append(
+                                    label = (
+                                        "sse_reconnect_sync_"
+                                        if reconnecting
+                                        else "sse_sync_"
+                                    )
+                                    self.latencies[f"{label}{audience}"].append(
                                         (monotonic() - started) * 1000
                                     )
             except httpx2.HTTPError as error:
@@ -118,7 +123,7 @@ class Rehearsal:
         request_count = sum(
             len(samples)
             for label, samples in self.latencies.items()
-            if not label.startswith("sse_sync_")
+            if not label.startswith(("sse_sync_", "sse_reconnect_sync_"))
         )
         request_errors = sum(
             count
@@ -216,9 +221,11 @@ async def run(test, args):
 
     tasks = []
 
-    async def connect(audience, token):
+    async def connect(audience, token, *, reconnecting=False):
         signal = asyncio.Event()
-        task = asyncio.create_task(test.stream(audience, token, signal))
+        task = asyncio.create_task(
+            test.stream(audience, token, signal, reconnecting=reconnecting)
+        )
         tasks.append(task)
         await asyncio.wait_for(signal.wait(), timeout=40)
         return task
@@ -244,6 +251,19 @@ async def run(test, args):
                 and state["question"]["step_id"] == "sum",
                 "Expected arithmetic-only synthetic content",
             )
+        hinted = await burst(
+            test.post("/puzzles/wordle/hints", "hint_purchase", token, **command(state))
+            for token, state in zip(tokens, started, strict=True)
+        )
+        require(
+            all(
+                result["points_delta"] == -1
+                and len(result["state"]["question"]["revealed_hints"]) == 1
+                for result in hinted
+            ),
+            "Hint purchase was not committed consistently",
+        )
+        started = [result["state"] for result in hinted]
         completed = await burst(
             test.post(
                 "/puzzles/wordle/submissions",
@@ -256,13 +276,13 @@ async def run(test, args):
             for token, state in zip(tokens, started, strict=True)
         )
         require(
-            all(result["state"]["score"]["total"] == 16 for result in completed),
+            all(result["state"]["score"]["total"] == 15 for result in completed),
             "Unexpected score",
         )
         ranking = await test.get("/leaderboard", projector)
         require(
             len(ranking["entries"]) == args.participants
-            and all(row["total"] == 16 for row in ranking["entries"])
+            and all(row["total"] == 15 for row in ranking["entries"])
             and test.stream_events["board:leaderboard_changed"] > 0,
             "Leaderboard snapshot or live invalidation failed",
         )
@@ -275,9 +295,23 @@ async def run(test, args):
         await test.request(
             "GET", grant, "cross_participant_capability", token=tokens[1], expect=404
         )
-        connections[-1].cancel()
-        await asyncio.gather(connections[-1], return_exceptions=True)
-        await connect("team", tokens[-1])
+        for connection in connections:
+            connection.cancel()
+        await asyncio.gather(*connections, return_exceptions=True)
+        connections = await burst(
+            connect(audience, token, reconnecting=True)
+            for audience, token in [
+                ("admin", organiser),
+                ("board", projector),
+                *(("team", token) for token in tokens),
+            ]
+        )
+        require(
+            test.stream_events["team:reconnected"] >= args.participants
+            and test.stream_events["board:reconnected"] >= 1
+            and test.stream_events["admin:reconnected"] >= 1,
+            "Not all SSE sessions recovered after the interruption",
+        )
         print("Observation window started", file=sys.stderr, flush=True)
         end = monotonic() + args.observe
         while monotonic() < end:
@@ -300,7 +334,7 @@ async def run(test, args):
             await test.post("/auth/team", "reload_login", code=codes[-1]["code"])
         )["access_token"]
         resumed = await test.get("/state", reloaded)
-        require(resumed["score"]["total"] == 16, "Progress lost on reconnect/reload")
+        require(resumed["score"]["total"] == 15, "Progress lost on reconnect/reload")
         await test.request(
             "GET", f"{API}/state", "revoked_session", token=tokens[-1], expect=401
         )

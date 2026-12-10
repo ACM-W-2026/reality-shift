@@ -41,6 +41,7 @@ export function useOperationsStream(
     const controller = new AbortController()
     const { signal } = controller
     let refreshTimer: number | undefined
+    let lastRevision: number | null | undefined
     function scheduleRefresh() {
       if (refreshTimer !== undefined) return
       refreshTimer = window.setTimeout(() => {
@@ -77,7 +78,19 @@ export function useOperationsStream(
               else { setStatus('Reconnecting'); scheduleRefresh() }
               break
             }
-            scheduleRefresh()
+            if (frame.event === 'sync') {
+              try {
+                const payload = JSON.parse(frame.data) as { revision?: number | null }
+                if (typeof payload.revision === 'number') {
+                  if (lastRevision !== undefined && payload.revision !== lastRevision) scheduleRefresh()
+                  lastRevision = payload.revision
+                }
+              } catch {
+                scheduleRefresh()
+              }
+            } else {
+              scheduleRefresh()
+            }
             delay = 500
           }
         } catch {
@@ -85,7 +98,7 @@ export function useOperationsStream(
         }
         if (signal.aborted) return
         setStatus('Reconnecting')
-        await wait(Math.max(retryAfter, delay * (0.8 + Math.random() * 0.4)), signal)
+        await wait(Math.max(retryAfter, delay * (0.5 + Math.random())), signal)
         delay = Math.min(delay * 2, 30000)
       }
     }

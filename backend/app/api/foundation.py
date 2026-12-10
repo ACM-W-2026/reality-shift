@@ -41,7 +41,7 @@ def readiness(request: Request) -> ReadyStatus | JSONResponse:
     if engine is not None:
         try:
             with engine.connect() as connection:
-                if request.app.state.settings.hosted:
+                if request.app.state.settings.protected_runtime:
                     revisions = (
                         connection.execute(
                             text("SELECT version_num FROM alembic_version")

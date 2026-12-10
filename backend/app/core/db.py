@@ -24,7 +24,7 @@ def build_engine(settings: Settings, *, migration: bool = False):
         pool_recycle=300,
         connect_args={
             "connect_timeout": 2,
-            **({"gssencmode": "disable"} if settings.hosted else {}),
+            **({"gssencmode": "disable"} if settings.protected_runtime else {}),
             "options": (
                 f"-c timezone=UTC -c statement_timeout={statement_timeout} "
                 f"-c idle_in_transaction_session_timeout={idle_timeout}"
