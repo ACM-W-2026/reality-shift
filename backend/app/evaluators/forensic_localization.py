@@ -5,7 +5,7 @@ The content loader must supply verified mask data; this module never exposes it.
 """
 
 from dataclasses import dataclass
-from math import ceil, floor, isfinite
+from math import isfinite
 
 
 @dataclass(frozen=True)
@@ -56,8 +56,14 @@ def evaluate_regions(
         x1, y1, x2, y2 = rect
         if not (0 <= x1 < x2 <= 1 and 0 <= y1 < y2 <= 1):
             raise ValueError("Invalid normalized region")
+        # Bounds are inclusive pixel indices; runs below use half-open ranges.
         pixel_rects.append(
-            (floor(x1 * width), floor(y1 * height), ceil(x2 * width), ceil(y2 * height))
+            (
+                round(x1 * (width - 1)),
+                round(y1 * (height - 1)),
+                round(x2 * (width - 1)) + 1,
+                round(y2 * (height - 1)) + 1,
+            )
         )
     selected = hits = mask_size = 0
     for y, row in enumerate(mask_rows):

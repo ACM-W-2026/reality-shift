@@ -15,7 +15,15 @@ def test_precise_selection_scores_and_overbroad_selection_fails():
 
 def test_overlaps_count_once():
     result = evaluate_regions([(0.4, 0.7, 0.42, 0.72)] * 2, mask(), 100, 100)
-    assert (result.hit_pixels, result.selected_pixels, result.mask_pixels) == (4, 4, 4)
+    assert (result.hit_pixels, result.selected_pixels, result.mask_pixels) == (4, 9, 4)
+
+
+def test_normalized_one_includes_last_pixel():
+    edge_mask = [[] for _ in range(1882)]
+    edge_mask[-1] = [(1095, 1096)]
+    result = evaluate_regions([(0.9999, 0.9999, 1, 1)], edge_mask, 1096, 1882)
+    assert (result.hit_pixels, result.selected_pixels, result.mask_pixels) == (1, 1, 1)
+    assert result.passed
 
 
 @pytest.mark.parametrize("rect", [[0, 0, 2, 1], [0, 0, float("nan"), 1], [0, 0, 0, 1]])
