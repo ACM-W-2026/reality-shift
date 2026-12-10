@@ -5,7 +5,11 @@ const backendPort = Number(process.env.PLAYWRIGHT_BACKEND_PORT ?? 8000)
 
 export default defineConfig({
   testDir: './e2e',
-  use: { baseURL: `http://127.0.0.1:${frontendPort}` },
+  testIgnore: ['**/qa/**'],
+  use: {
+    baseURL: `http://127.0.0.1:${frontendPort}`,
+    screenshot: 'only-on-failure',
+  },
   webServer: [
     {
       command: `cd ../backend && .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port ${backendPort}`,

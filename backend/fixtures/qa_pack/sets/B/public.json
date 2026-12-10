@@ -1,0 +1,456 @@
+{
+  "puzzles": {
+    "wordle": {
+      "starting_clue": "A synthetic curved trajectory around a star."
+    },
+    "topological-sort": {
+      "records": [
+        {
+          "record_id": "QA2",
+          "name": "QA Record QA2",
+          "raw_timestamp": "2040-02-05T16:30+05:30",
+          "timezone": "IST"
+        },
+        {
+          "record_id": "QA4",
+          "name": "QA Record QA4",
+          "raw_timestamp": "2040-02-05T11:01:00Z"
+        },
+        {
+          "record_id": "QA1",
+          "name": "QA Record QA1",
+          "raw_timestamp": "2040-02-05T11:02:00Z"
+        },
+        {
+          "record_id": "QA6",
+          "name": "QA Record QA6",
+          "raw_timestamp": "2040-02-05T11:03:00Z"
+        },
+        {
+          "record_id": "QA3",
+          "name": "QA Record QA3",
+          "raw_timestamp": "2040-02-05T11:04:00Z"
+        },
+        {
+          "record_id": "QA5",
+          "name": "QA Record QA5",
+          "raw_timestamp": "2040-02-05T11:05:00Z"
+        }
+      ],
+      "dependency_clues": [
+        {
+          "text": "QA2 required output from QA1."
+        },
+        {
+          "text": "QA3 required output from QA1."
+        },
+        {
+          "text": "QA4 required output from QA2."
+        },
+        {
+          "text": "QA5 required output from QA3."
+        },
+        {
+          "text": "QA6 required output from QA4."
+        },
+        {
+          "text": "QA6 required output from QA5."
+        }
+      ]
+    },
+    "connections": {
+      "tiles": [
+        "QA-B-01",
+        "QA-B-02",
+        "QA-B-03",
+        "QA-B-04",
+        "QA-B-05",
+        "QA-B-06",
+        "QA-B-07",
+        "QA-B-08",
+        "QA-B-09",
+        "QA-B-10",
+        "QA-B-11",
+        "QA-B-12",
+        "QA-B-13",
+        "QA-B-14",
+        "QA-B-15",
+        "QA-B-16"
+      ]
+    },
+    "metadata-trail": {
+      "files": [
+        {
+          "filename": "qa-file-0.txt",
+          "modified_utc": "2040-02-05T11:01:00Z",
+          "modified_by": "QA-B-0",
+          "hash_before": "0000",
+          "hash_after": "0000",
+          "history": [
+            "Synthetic log 0"
+          ]
+        },
+        {
+          "filename": "qa-file-1.txt",
+          "modified_utc": "2040-02-05T11:02:00Z",
+          "modified_by": "QA-B-1",
+          "hash_before": "0001",
+          "hash_after": "0001",
+          "history": [
+            "Synthetic log 1"
+          ]
+        },
+        {
+          "filename": "qa-file-2.txt",
+          "modified_utc": "2040-02-05T11:03:00Z",
+          "modified_by": "QA-B-2",
+          "hash_before": "0002",
+          "hash_after": "0002",
+          "history": [
+            "Synthetic log 2"
+          ]
+        },
+        {
+          "filename": "qa-file-3.txt",
+          "modified_utc": "2040-02-05T11:04:00Z",
+          "modified_by": "QA-B-3",
+          "hash_before": "0003",
+          "hash_after": "0003",
+          "history": [
+            "Synthetic log 3"
+          ]
+        },
+        {
+          "filename": "qa-file-4.txt",
+          "modified_utc": "2040-02-05T11:05:00Z",
+          "modified_by": "QA-B-4",
+          "hash_before": "0004",
+          "hash_after": "0004",
+          "history": [
+            "Synthetic log 4"
+          ]
+        },
+        {
+          "filename": "qa-file-5.txt",
+          "modified_utc": "2040-02-05T11:35:00Z",
+          "modified_by": "QA-B-5",
+          "hash_before": "0005",
+          "hash_after": "0005",
+          "history": [
+            "Synthetic log 5"
+          ]
+        },
+        {
+          "filename": "qa-file-6.txt",
+          "modified_utc": "2040-02-05T11:40:00Z",
+          "modified_by": "QA-B-6",
+          "hash_before": "0006",
+          "hash_after": "qa-hash-beta-6",
+          "history": [
+            "Synthetic write event 6"
+          ]
+        }
+      ]
+    },
+    "deep-dive": {
+      "questions": [
+        {
+          "question_id": "B1",
+          "title": "Synthetic Deep Dive B1",
+          "prompt": "Name a synthetic item from tier set B1.",
+          "scope": "Synthetic QA entity bank",
+          "eligibility_cutoff": null,
+          "cutoff_rule": null,
+          "response_window_seconds": 20,
+          "response_limit": 1
+        },
+        {
+          "question_id": "B2",
+          "title": "Synthetic Deep Dive B2",
+          "prompt": "Name a synthetic item from tier set B2.",
+          "scope": "Synthetic QA entity bank",
+          "eligibility_cutoff": null,
+          "cutoff_rule": null,
+          "response_window_seconds": 20,
+          "response_limit": 1
+        },
+        {
+          "question_id": "B3",
+          "title": "Synthetic Deep Dive B3",
+          "prompt": "Name a synthetic item from tier set B3.",
+          "scope": "Synthetic QA entity bank",
+          "eligibility_cutoff": null,
+          "cutoff_rule": null,
+          "response_window_seconds": 20,
+          "response_limit": 1
+        },
+        {
+          "question_id": "B4",
+          "title": "Synthetic Deep Dive B4",
+          "prompt": "Name a synthetic item from tier set B4.",
+          "scope": "Synthetic QA entity bank",
+          "eligibility_cutoff": null,
+          "cutoff_rule": null,
+          "response_window_seconds": 20,
+          "response_limit": 1
+        }
+      ]
+    },
+    "image-forensics": {
+      "instructions": "Inspect calibration and archive views, localize tampering, classify provenance, and restore the breach-origin marker.",
+      "stage_order": [
+        "calibration",
+        "compare-localize",
+        "provenance-classification",
+        "restore-panel"
+      ],
+      "asset_evidence_ids": {
+        "calibration": "lab-controls",
+        "comparison": "lab-views",
+        "origin": "breach-origin"
+      },
+      "calibration_canvas": {
+        "width": 960,
+        "height": 540
+      },
+      "canvas": {
+        "width": 1096,
+        "height": 1882
+      },
+      "calibration_samples": [
+        {
+          "sample_id": "cal-1",
+          "label": "Calibration Sample 1 (Clean)",
+          "asset_id": "qa-cal-1-orig",
+          "analysis_views": [
+            {
+              "analysis_type": "ela",
+              "asset_id": "qa-cal-1-ela"
+            },
+            {
+              "analysis_type": "noise_residual",
+              "asset_id": "qa-cal-1-noise_residual"
+            },
+            {
+              "analysis_type": "fft",
+              "asset_id": "qa-cal-1-fft"
+            }
+          ]
+        },
+        {
+          "sample_id": "cal-2",
+          "label": "Calibration Sample 2 (Manipulated)",
+          "asset_id": "qa-cal-2-orig",
+          "analysis_views": [
+            {
+              "analysis_type": "ela",
+              "asset_id": "qa-cal-2-ela"
+            },
+            {
+              "analysis_type": "noise_residual",
+              "asset_id": "qa-cal-2-noise_residual"
+            },
+            {
+              "analysis_type": "fft",
+              "asset_id": "qa-cal-2-fft"
+            }
+          ]
+        }
+      ],
+      "images": [
+        {
+          "image_id": "img-1",
+          "label": "Archive Frame 1",
+          "asset_id": "qa-img-1-orig",
+          "analysis_views": [
+            {
+              "analysis_type": "ela",
+              "asset_id": "qa-img-1-ela"
+            },
+            {
+              "analysis_type": "noise_residual",
+              "asset_id": "qa-img-1-noise_residual"
+            },
+            {
+              "analysis_type": "fft",
+              "asset_id": "qa-img-1-fft"
+            }
+          ]
+        },
+        {
+          "image_id": "img-2",
+          "label": "Archive Frame 2",
+          "asset_id": "qa-img-2-orig",
+          "analysis_views": [
+            {
+              "analysis_type": "ela",
+              "asset_id": "qa-img-2-ela"
+            },
+            {
+              "analysis_type": "noise_residual",
+              "asset_id": "qa-img-2-noise_residual"
+            },
+            {
+              "analysis_type": "fft",
+              "asset_id": "qa-img-2-fft"
+            }
+          ]
+        },
+        {
+          "image_id": "img-3",
+          "label": "Archive Frame 3",
+          "asset_id": "qa-img-3-orig",
+          "analysis_views": [
+            {
+              "analysis_type": "ela",
+              "asset_id": "qa-img-3-ela"
+            },
+            {
+              "analysis_type": "noise_residual",
+              "asset_id": "qa-img-3-noise_residual"
+            },
+            {
+              "analysis_type": "fft",
+              "asset_id": "qa-img-3-fft"
+            }
+          ]
+        }
+      ]
+    },
+    "access-network": {
+      "candidates": [
+        {
+          "from": "A",
+          "to": "B",
+          "weight": 1
+        },
+        {
+          "from": "A",
+          "to": "C",
+          "weight": 1
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "weight": 2
+        },
+        {
+          "from": "B",
+          "to": "D",
+          "weight": 1
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "weight": 1
+        },
+        {
+          "from": "C",
+          "to": "E",
+          "weight": 4
+        },
+        {
+          "from": "D",
+          "to": "E",
+          "weight": 1
+        },
+        {
+          "from": "D",
+          "to": "F",
+          "weight": 5
+        },
+        {
+          "from": "E",
+          "to": "F",
+          "weight": 1
+        },
+        {
+          "from": "A",
+          "to": "E",
+          "weight": 9
+        },
+        {
+          "from": "B",
+          "to": "F",
+          "weight": 8
+        },
+        {
+          "from": "A",
+          "to": "F",
+          "weight": 12
+        }
+      ]
+    },
+    "dijkstra": {
+      "nodes": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F"
+      ]
+    },
+    "evidence-seal": {
+      "cards": [
+        {
+          "card_id": "card-1",
+          "title": "Evidence Card 1 (Valid)",
+          "content": {
+            "summary": "Synthetic verified provenance record 1",
+            "match_status": "verified"
+          }
+        },
+        {
+          "card_id": "card-2",
+          "title": "Evidence Card 2 (Valid)",
+          "content": {
+            "summary": "Synthetic QA record 2 for Set B"
+          }
+        },
+        {
+          "card_id": "card-3",
+          "title": "Evidence Card 3 (Valid)",
+          "content": {
+            "summary": "Synthetic QA record 3 for Set B"
+          }
+        },
+        {
+          "card_id": "card-4",
+          "title": "Evidence Card 4 (Valid)",
+          "content": {
+            "summary": "Synthetic QA record 4 for Set B"
+          }
+        },
+        {
+          "card_id": "card-5",
+          "title": "Evidence Card 5 (Valid)",
+          "content": {
+            "summary": "Synthetic QA record 5 for Set B"
+          }
+        },
+        {
+          "card_id": "card-6",
+          "title": "Evidence Card 6 (Decoy)",
+          "content": {
+            "summary": "Synthetic QA record 6 for Set B"
+          }
+        },
+        {
+          "card_id": "card-7",
+          "title": "Evidence Card 7 (Decoy)",
+          "content": {
+            "summary": "Synthetic QA record 7 for Set B"
+          }
+        },
+        {
+          "card_id": "card-8",
+          "title": "Evidence Card 8 (Decoy)",
+          "content": {
+            "summary": "Synthetic QA record 8 for Set B"
+          }
+        }
+      ]
+    }
+  }
+}

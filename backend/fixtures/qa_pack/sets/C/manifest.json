@@ -1,0 +1,422 @@
+{
+  "version": 1,
+  "set_id": "C",
+  "puzzles": {
+    "wordle": {
+      "solved_evidence": [
+        "access-codeword"
+      ],
+      "recovery_evidence": [
+        "access-codeword"
+      ],
+      "recovery_text": "Synthetic Wordle recovery for Set C.",
+      "recovery_state": {
+        "codeword": "PRISM"
+      },
+      "hints": [
+        "Synthetic Wordle hint 1 for Set C: starts with P.",
+        "Synthetic Wordle hint 2 for Set C: ends with M."
+      ]
+    },
+    "topological-sort": {
+      "solved_evidence": [
+        "timeline-key",
+        "normalized-timeline"
+      ],
+      "recovery_evidence": [
+        "timeline-key",
+        "normalized-timeline"
+      ],
+      "recovery_text": "Synthetic timeline recovery for Set C.",
+      "recovery_state": {
+        "timeline_key": "QA-KEY-GAMMA",
+        "timestamps_utc": {
+          "QA2": "2040-02-06T14:00:00Z",
+          "QA4": "2040-02-06T14:01:00Z",
+          "QA1": "2040-02-06T14:02:00Z",
+          "QA6": "2040-02-06T14:03:00Z",
+          "QA3": "2040-02-06T14:04:00Z",
+          "QA5": "2040-02-06T14:05:00Z"
+        }
+      },
+      "hints": []
+    },
+    "connections": {
+      "solved_evidence": [
+        "archive-sectors"
+      ],
+      "recovery_evidence": [
+        "archive-sectors"
+      ],
+      "recovery_text": "Synthetic Connections recovery for Set C.",
+      "recovery_state": {
+        "sector_ids": [
+          "sector-0",
+          "sector-1",
+          "sector-2",
+          "sector-3"
+        ]
+      },
+      "hints": [
+        "Synthetic sector title",
+        "Synthetic sector tile"
+      ]
+    },
+    "metadata-trail": {
+      "solved_evidence": [
+        "file-provenance",
+        "lab-access"
+      ],
+      "recovery_evidence": [
+        "file-provenance",
+        "lab-access"
+      ],
+      "recovery_text": "Synthetic metadata recovery for Set C.",
+      "recovery_state": {
+        "file_id": "qa-file-6.txt",
+        "account_id": "QA-C-6",
+        "current_hash": "qa-hash-gamma-6",
+        "modified_utc": "2040-02-06T14:40:00+00:00"
+      },
+      "hints": []
+    },
+    "deep-dive": {
+      "solved_evidence": [
+        "deep-dive-record"
+      ],
+      "recovery_evidence": [
+        "deep-dive-record"
+      ],
+      "recovery_text": "Synthetic Deep Dive recovery.",
+      "recovery_state": {
+        "depth": 0,
+        "fixed_depth": 0,
+        "used": []
+      },
+      "hints": []
+    },
+    "image-forensics": {
+      "solved_evidence": [
+        "forensic-report",
+        "breach-origin"
+      ],
+      "recovery_evidence": [
+        "forensic-report",
+        "breach-origin"
+      ],
+      "recovery_text": "Synthetic Image Forensics recovery.",
+      "recovery_state": {
+        "origin_node_id": "A",
+        "record_ids": [
+          "qa-img-2-orig",
+          "QA-EVT-C-1"
+        ]
+      },
+      "hints": []
+    },
+    "access-network": {
+      "solved_evidence": [
+        "restored-network"
+      ],
+      "recovery_evidence": [
+        "restored-network"
+      ],
+      "recovery_text": "Synthetic Access Network recovery.",
+      "recovery_state": {
+        "edges": [
+          {
+            "from": "A",
+            "to": "B",
+            "weight": 1
+          },
+          {
+            "from": "A",
+            "to": "C",
+            "weight": 1
+          },
+          {
+            "from": "B",
+            "to": "C",
+            "weight": 2
+          },
+          {
+            "from": "B",
+            "to": "D",
+            "weight": 1
+          },
+          {
+            "from": "C",
+            "to": "D",
+            "weight": 1
+          },
+          {
+            "from": "C",
+            "to": "E",
+            "weight": 4
+          },
+          {
+            "from": "D",
+            "to": "E",
+            "weight": 1
+          },
+          {
+            "from": "D",
+            "to": "F",
+            "weight": 5
+          },
+          {
+            "from": "E",
+            "to": "F",
+            "weight": 1
+          }
+        ],
+        "selected_source": "A"
+      },
+      "hints": []
+    },
+    "dijkstra": {
+      "solved_evidence": [
+        "breach-route"
+      ],
+      "recovery_evidence": [
+        "breach-route"
+      ],
+      "recovery_text": "Synthetic Dijkstra recovery.",
+      "recovery_state": {
+        "route": [
+          "A",
+          "B",
+          "D",
+          "E",
+          "F"
+        ],
+        "cost": 4
+      },
+      "hints": []
+    },
+    "evidence-seal": {
+      "solved_evidence": [
+        "case-seal"
+      ],
+      "recovery_evidence": [
+        "case-seal"
+      ],
+      "recovery_text": "Synthetic Evidence Seal recovery.",
+      "recovery_state": {
+        "selected_card_ids": [],
+        "accusation_correct": false
+      },
+      "hints": []
+    }
+  },
+  "evidence": {
+    "access-codeword": {
+      "title": "Access Codeword Recovered",
+      "summary": "Synthetic codeword handoff for Set C.",
+      "asset_ids": [
+        "qa-briefing"
+      ]
+    },
+    "timeline-key": {
+      "title": "Timeline Key",
+      "summary": "Recovered timeline key QA-KEY-GAMMA.",
+      "asset_ids": []
+    },
+    "normalized-timeline": {
+      "title": "Normalized Timeline",
+      "summary": "All six archive records normalized to UTC.",
+      "asset_ids": []
+    },
+    "archive-sectors": {
+      "title": "Archive Sectors",
+      "summary": "Four archive sectors reconstructed.",
+      "asset_ids": []
+    },
+    "file-provenance": {
+      "title": "File Provenance",
+      "summary": "Suspect write and backup touch documented.",
+      "asset_ids": []
+    },
+    "lab-access": {
+      "title": "Lab Access Hash",
+      "summary": "Current hash qa-hash-gamma-6 unlocks forensic lab.",
+      "asset_ids": []
+    },
+    "deep-dive-record": {
+      "title": "Deep Dive Record",
+      "summary": "Synthetic R3 Deep Dive handoff.",
+      "asset_ids": []
+    },
+    "lab-controls": {
+      "title": "Forensic Calibration Samples",
+      "summary": "Calibration controls for Image Forensics.",
+      "asset_ids": [
+        "qa-cal-1-orig",
+        "qa-cal-1-ela",
+        "qa-cal-1-noise_residual",
+        "qa-cal-1-fft",
+        "qa-cal-2-orig",
+        "qa-cal-2-ela",
+        "qa-cal-2-noise_residual",
+        "qa-cal-2-fft"
+      ]
+    },
+    "lab-views": {
+      "title": "Forensic Comparison Views",
+      "summary": "Archive comparison views for Image Forensics.",
+      "asset_ids": [
+        "qa-img-1-orig",
+        "qa-img-1-ela",
+        "qa-img-1-noise_residual",
+        "qa-img-1-fft",
+        "qa-img-2-orig",
+        "qa-img-2-ela",
+        "qa-img-2-noise_residual",
+        "qa-img-2-fft",
+        "qa-img-3-orig",
+        "qa-img-3-ela",
+        "qa-img-3-noise_residual",
+        "qa-img-3-fft"
+      ]
+    },
+    "forensic-report": {
+      "title": "Forensic Report",
+      "summary": "Synthetic R3 Forensics handoff.",
+      "asset_ids": []
+    },
+    "breach-origin": {
+      "title": "Breach Origin",
+      "summary": "Restored breach-origin marker (Node A).",
+      "asset_ids": [
+        "qa-origin-marker"
+      ]
+    },
+    "restored-network": {
+      "title": "Restored Network",
+      "summary": "Nine genuine access-network connections restored.",
+      "asset_ids": []
+    },
+    "breach-route": {
+      "title": "Breach Route",
+      "summary": "Minimum-cost breach path calculated via Dijkstra.",
+      "asset_ids": []
+    },
+    "case-seal": {
+      "title": "Case Seal",
+      "summary": "Final accusation and codeword seal recorded.",
+      "asset_ids": []
+    }
+  },
+  "assets": {
+    "qa-briefing": {
+      "path": "assets/briefing.txt",
+      "media_type": "text/plain",
+      "sha256": "4399021f094948bbf820a0a4526df81f7b7a62654811b06040a290bc901b209b"
+    },
+    "qa-cal-1-orig": {
+      "path": "assets/cal-1-orig.png",
+      "media_type": "image/png",
+      "sha256": "238ece9dcb3d3cdd518e9fe5902609c408bc608f9d0d3827a280293d2c2cbff3"
+    },
+    "qa-cal-1-ela": {
+      "path": "assets/cal-1-ela.png",
+      "media_type": "image/png",
+      "sha256": "238ece9dcb3d3cdd518e9fe5902609c408bc608f9d0d3827a280293d2c2cbff3"
+    },
+    "qa-cal-1-noise_residual": {
+      "path": "assets/cal-1-noise_residual.png",
+      "media_type": "image/png",
+      "sha256": "16c4c36ab99d5eddbff25640ee5e154efffabe4dc232f6d81f3aef9ba3513eab"
+    },
+    "qa-cal-1-fft": {
+      "path": "assets/cal-1-fft.png",
+      "media_type": "image/png",
+      "sha256": "40d9ee4e1f1bda9cf15bdc25c7ef45f360cf841b0e08e66e9dbed10cd4502347"
+    },
+    "qa-cal-2-orig": {
+      "path": "assets/cal-2-orig.png",
+      "media_type": "image/png",
+      "sha256": "948553ce81a0079036e02be86f48e95e9d180db9e735e444a41ba7042ba6e08a"
+    },
+    "qa-cal-2-ela": {
+      "path": "assets/cal-2-ela.png",
+      "media_type": "image/png",
+      "sha256": "948553ce81a0079036e02be86f48e95e9d180db9e735e444a41ba7042ba6e08a"
+    },
+    "qa-cal-2-noise_residual": {
+      "path": "assets/cal-2-noise_residual.png",
+      "media_type": "image/png",
+      "sha256": "d13696361c38c622e52e9917ee8261a541a4fe0718e02d91349b0b38d48fe42e"
+    },
+    "qa-cal-2-fft": {
+      "path": "assets/cal-2-fft.png",
+      "media_type": "image/png",
+      "sha256": "691aaebfb3a1e1b49fec7a5e2173da6d366c1fa919ef53808b430a69f00189ee"
+    },
+    "qa-img-1-orig": {
+      "path": "assets/img-1-orig.png",
+      "media_type": "image/png",
+      "sha256": "10766d4d19a84331405cd22d9fcd53ccde7c5a7829a2da7278d0a7ea2746b9f1"
+    },
+    "qa-img-1-ela": {
+      "path": "assets/img-1-ela.png",
+      "media_type": "image/png",
+      "sha256": "3203c3b821ee6fbee2e2d341f1670773de59c596a081da6179a191da54d62378"
+    },
+    "qa-img-1-noise_residual": {
+      "path": "assets/img-1-noise_residual.png",
+      "media_type": "image/png",
+      "sha256": "ca7dcaf0cd243658e4ca7d9eaa9979be42dd920833e24c09ec325ab888b359d9"
+    },
+    "qa-img-1-fft": {
+      "path": "assets/img-1-fft.png",
+      "media_type": "image/png",
+      "sha256": "2ac2b28d8bf35636c0f94614fc7d8ea6e855584bfc538b56d1ebca974cc6f3a3"
+    },
+    "qa-img-2-orig": {
+      "path": "assets/img-2-orig.png",
+      "media_type": "image/png",
+      "sha256": "221682705b51513640532f98d36c8760b4c1f6a4d6e6669f4902149b02e5cc51"
+    },
+    "qa-img-2-ela": {
+      "path": "assets/img-2-ela.png",
+      "media_type": "image/png",
+      "sha256": "b8d18c2a0d55d027f6f89a3d27a938293e9a3bac8620795a0c701ad366eb909d"
+    },
+    "qa-img-2-noise_residual": {
+      "path": "assets/img-2-noise_residual.png",
+      "media_type": "image/png",
+      "sha256": "45e529632d93f67b1fa8d9cb415c12e3b3662525ec857e5a2493c52c6fda2ea5"
+    },
+    "qa-img-2-fft": {
+      "path": "assets/img-2-fft.png",
+      "media_type": "image/png",
+      "sha256": "7a1dd5c6bd817dac290fb2ab6078203900909863b93f96233c07642fbfe15314"
+    },
+    "qa-img-3-orig": {
+      "path": "assets/img-3-orig.png",
+      "media_type": "image/png",
+      "sha256": "0d3e24b8608bb0d182080eb4a0d6c8e7c08ab4ee431dacb9b58933ea7f01793c"
+    },
+    "qa-img-3-ela": {
+      "path": "assets/img-3-ela.png",
+      "media_type": "image/png",
+      "sha256": "fb4f1c9efb7ab2aa5a7b4de325ad6dcca088efc5fb1e1e051485c5a8355d9199"
+    },
+    "qa-img-3-noise_residual": {
+      "path": "assets/img-3-noise_residual.png",
+      "media_type": "image/png",
+      "sha256": "b17f1c54203489fb1947d364278912fa57c23575727b6757e782bac3d6ba5b32"
+    },
+    "qa-img-3-fft": {
+      "path": "assets/img-3-fft.png",
+      "media_type": "image/png",
+      "sha256": "11487f4c35b1f71977987d5cb0572793bd5bd1c7422447f25b7e26d320a620aa"
+    },
+    "qa-origin-marker": {
+      "path": "assets/origin-marker.png",
+      "media_type": "image/png",
+      "sha256": "98287e6da01ef9ceb67f5f47090de043c32a36cb54790266b67073b8fb107c19"
+    }
+  }
+}

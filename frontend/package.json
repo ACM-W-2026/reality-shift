@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test:e2e": "playwright test",
+    "test:qa": "playwright test -c playwright.qa.config.ts",
     "contract": "openapi-typescript ../docs/openapi-v1.json -o src/types/api.generated.ts"
   },
   "type": "module",
