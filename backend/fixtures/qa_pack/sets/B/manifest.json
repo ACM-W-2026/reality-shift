@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "set_id": "B",
+  "puzzles": {
+    "wordle": {
+      "solved_evidence": [
+        "access-codeword"
+      ],
+      "recovery_evidence": [
+        "access-codeword"
+      ],
+      "recovery_text": "Synthetic Wordle recovery for Set B.",
+      "recovery_state": {
+        "codeword": "ORBIT"
+      },
+      "hints": [
+        "Synthetic Wordle hint 1 for Set B: starts with O.",
+        "Synthetic Wordle hint 2 for Set B: ends with T."
+      ]
+    },
+    "topological-sort": {
+      "solved_evidence": [
+        "timeline-key",
+        "normalized-timeline"
+      ],
+      "recovery_evidence": [
+        "timeline-key",
+        "normalized-timeline"
+      ],
+      "recovery_text": "Synthetic timeline recovery for Set B.",
+      "recovery_state": {
+        "timeline_key": "QA-KEY-BETA",
+        "timestamps_utc": {
+          "QA2": "2040-02-05T11:00:00Z",
+          "QA4": "2040-02-05T11:01:00Z",
+          "QA1": "2040-02-05T11:02:00Z",
+          "QA6": "2040-02-05T11:03:00Z",
+          "QA3": "2040-02-05T11:04:00Z",
+          "QA5": "2040-02-05T11:05:00Z"
+        }
+      },
+      "hints": []
+    },
+    "connections": {
+      "solved_evidence": [
+        "archive-sectors"
+      ],
+      "recovery_evidence": [
+        "archive-sectors"
+      ],
+      "recovery_text": "Synthetic Connections recovery for Set B.",
+      "recovery_state": {
+        "sector_ids": [
+          "sector-0",
+          "sector-1",
+          "sector-2",
+          "sector-3"
+        ]
+      },
+      "hints": [
+        "Synthetic sector title",
+        "Synthetic sector tile"
+      ]
+    },
+    "metadata-trail": {
+      "solved_evidence": [
+        "file-provenance",
+        "lab-access"
+      ],
+      "recovery_evidence": [
+        "file-provenance",
+        "lab-access"
+      ],
+      "recovery_text": "Synthetic metadata recovery for Set B.",
+      "recovery_state": {
+        "file_id": "qa-file-6.txt",
+        "account_id": "QA-B-6",
+        "current_hash": "qa-hash-beta-6",
+        "modified_utc": "2040-02-05T11:40:00+00:00"
+      },
+      "hints": []
+    },
+    "deep-dive": {
+      "solved_evidence": [
+        "deep-dive-record"
+      ],
+      "recovery_evidence": [
+        "deep-dive-record"
+      ],
+      "recovery_text": "Synthetic Deep Dive recovery.",
+      "recovery_state": {
+        "depth": 12
+      },
+      "hints": [
+        "Sum the synthetic operands."
+      ]
+    },
+    "image-forensics": {
+      "solved_evidence": [
+        "forensic-report",
+        "breach-origin"
+      ],
+      "recovery_evidence": [
+        "forensic-report",
+        "breach-origin"
+      ],
+      "recovery_text": "Synthetic Image Forensics recovery.",
+      "recovery_state": {
+        "origin_node_id": "QA-NODE-1",
+        "record_ids": [
+          "QA-REC-1"
+        ]
+      },
+      "hints": [
+        "Sum the synthetic operands."
+      ]
+    },
+    "access-network": {
+      "solved_evidence": [
+        "restored-network"
+      ],
+      "recovery_evidence": [
+        "restored-network"
+      ],
+      "recovery_text": "Synthetic Access Network recovery.",
+      "recovery_state": {
+        "edges": [
+          {
+            "from": "N1",
+            "to": "N2",
+            "weight": 3
+          }
+        ]
+      },
+      "hints": [
+        "Sum the synthetic operands."
+      ]
+    },
+    "dijkstra": {
+      "solved_evidence": [
+        "breach-route"
+      ],
+      "recovery_evidence": [
+        "breach-route"
+      ],
+      "recovery_text": "Synthetic Dijkstra recovery.",
+      "recovery_state": {
+        "route": [
+          "N1",
+          "N2"
+        ],
+        "cost": 3
+      },
+      "hints": [
+        "Sum the synthetic operands."
+      ]
+    },
+    "evidence-seal": {
+      "solved_evidence": [
+        "case-seal"
+      ],
+      "recovery_evidence": [
+        "case-seal"
+      ],
+      "recovery_text": "Synthetic Evidence Seal recovery.",
+      "recovery_state": {
+        "accusation_correct": true
+      },
+      "hints": [
+        "Sum the synthetic operands."
+      ]
+    }
+  },
+  "evidence": {
+    "access-codeword": {
+      "title": "Access Codeword Recovered",
+      "summary": "Synthetic codeword handoff for Set B.",
+      "asset_ids": [
+        "qa-briefing"
+      ]
+    },
+    "timeline-key": {
+      "title": "Timeline Key",
+      "summary": "Recovered timeline key QA-KEY-BETA.",
+      "asset_ids": []
+    },
+    "normalized-timeline": {
+      "title": "Normalized Timeline",
+      "summary": "All six archive records normalized to UTC.",
+      "asset_ids": []
+    },
+    "archive-sectors": {
+      "title": "Archive Sectors",
+      "summary": "Four archive sectors reconstructed.",
+      "asset_ids": []
+    },
+    "file-provenance": {
+      "title": "File Provenance",
+      "summary": "Suspect write and backup touch documented.",
+      "asset_ids": []
+    },
+    "lab-access": {
+      "title": "Lab Access Hash",
+      "summary": "Current hash qa-hash-beta-6 unlocks forensic lab.",
+      "asset_ids": []
+    },
+    "deep-dive-record": {
+      "title": "Deep Dive Record",
+      "summary": "Synthetic R3 Deep Dive handoff.",
+      "asset_ids": []
+    },
+    "forensic-report": {
+      "title": "Forensic Report",
+      "summary": "Synthetic R3 Forensics handoff.",
+      "asset_ids": []
+    },
+    "breach-origin": {
+      "title": "Breach Origin",
+      "summary": "Synthetic R3 origin node handoff.",
+      "asset_ids": []
+    },
+    "restored-network": {
+      "title": "Restored Network",
+      "summary": "Synthetic R4 network handoff.",
+      "asset_ids": []
+    },
+    "breach-route": {
+      "title": "Breach Route",
+      "summary": "Synthetic R4 route handoff.",
+      "asset_ids": []
+    },
+    "case-seal": {
+      "title": "Case Seal",
+      "summary": "Synthetic R4 case seal.",
+      "asset_ids": []
+    }
+  },
+  "assets": {
+    "qa-briefing": {
+      "path": "assets/briefing.txt",
+      "media_type": "text/plain",
+      "sha256": "9aff7e423dfc4602136ac08673c4f9b96553277812cea57d0d1270840eeaa3d5"
+    }
+  }
+}

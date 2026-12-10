@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "leaderboard_visibility": "hidden",
+  "round_duration_seconds": {
+    "r1": 660,
+    "r2": 660,
+    "r3": 780,
+    "r4": 720
+  },
+  "puzzles": {
+    "wordle": {
+      "attempt_limit": null,
+      "hint_costs": [1, 1],
+      "assistance_penalty": 2,
+      "timeout_credit_cap": 0,
+      "timeout_action": "complete"
+    },
+    "topological-sort": {
+      "attempt_limit": null,
+      "hint_costs": [],
+      "assistance_penalty": 2,
+      "timeout_credit_cap": 0,
+      "timeout_action": "complete"
+    },
+    "connections": {
+      "attempt_limit": null,
+      "hint_costs": [1, 1],
+      "assistance_penalty": 2,
+      "timeout_credit_cap": 0,
+      "timeout_action": "complete"
+    },
+    "metadata-trail": {
+      "attempt_limit": null,
+      "hint_costs": [],
+      "assistance_penalty": 2,
+      "timeout_credit_cap": 0,
+      "timeout_action": "complete"
+    },
+    "deep-dive": {
+      "attempt_limit": 3,
+      "hint_costs": [1],
+      "assistance_penalty": 2,
+      "timeout_credit_cap": 0,
+      "timeout_action": "complete"
+    },
+    "image-forensics": {
+      "attempt_limit": 3,
+      "hint_costs": [1],
+      "assistance_penalty": 2,
+      "timeout_credit_cap": 0,
+      "timeout_action": "complete"
+    },
+    "access-network": {
+      "attempt_limit": 3,
+      "hint_costs": [1],
+      "assistance_penalty": 2,
+      "timeout_credit_cap": 0,
+      "timeout_action": "complete"
+    },
+    "dijkstra": {
+      "attempt_limit": 3,
+      "hint_costs": [1],
+      "assistance_penalty": 2,
+      "timeout_credit_cap": 0,
+      "timeout_action": "complete"
+    },
+    "evidence-seal": {
+      "attempt_limit": 3,
+      "hint_costs": [1],
+      "assistance_penalty": 2,
+      "timeout_credit_cap": 0,
+      "timeout_action": "complete"
+    }
+  }
+}

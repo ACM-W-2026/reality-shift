@@ -1,0 +1,186 @@
+{
+  "puzzles": {
+    "wordle": {
+      "starting_clue": "A familiar synthetic orchard fruit."
+    },
+    "topological-sort": {
+      "records": [
+        {
+          "record_id": "QA2",
+          "name": "QA Record QA2",
+          "raw_timestamp": "2040-02-04T14:30+05:30",
+          "timezone": "IST"
+        },
+        {
+          "record_id": "QA4",
+          "name": "QA Record QA4",
+          "raw_timestamp": "2040-02-04T09:01:00Z"
+        },
+        {
+          "record_id": "QA1",
+          "name": "QA Record QA1",
+          "raw_timestamp": "2040-02-04T09:02:00Z"
+        },
+        {
+          "record_id": "QA6",
+          "name": "QA Record QA6",
+          "raw_timestamp": "2040-02-04T09:03:00Z"
+        },
+        {
+          "record_id": "QA3",
+          "name": "QA Record QA3",
+          "raw_timestamp": "2040-02-04T09:04:00Z"
+        },
+        {
+          "record_id": "QA5",
+          "name": "QA Record QA5",
+          "raw_timestamp": "2040-02-04T09:05:00Z"
+        }
+      ],
+      "dependency_clues": [
+        {
+          "text": "QA2 required output from QA1."
+        },
+        {
+          "text": "QA3 required output from QA1."
+        },
+        {
+          "text": "QA4 required output from QA2."
+        },
+        {
+          "text": "QA5 required output from QA3."
+        },
+        {
+          "text": "QA6 required output from QA4."
+        },
+        {
+          "text": "QA6 required output from QA5."
+        }
+      ]
+    },
+    "connections": {
+      "tiles": [
+        "QA-A-01",
+        "QA-A-02",
+        "QA-A-03",
+        "QA-A-04",
+        "QA-A-05",
+        "QA-A-06",
+        "QA-A-07",
+        "QA-A-08",
+        "QA-A-09",
+        "QA-A-10",
+        "QA-A-11",
+        "QA-A-12",
+        "QA-A-13",
+        "QA-A-14",
+        "QA-A-15",
+        "QA-A-16"
+      ]
+    },
+    "metadata-trail": {
+      "files": [
+        {
+          "filename": "qa-file-0.txt",
+          "modified_utc": "2040-02-04T09:01:00Z",
+          "modified_by": "QA-A-0",
+          "hash_before": "0000",
+          "hash_after": "0000",
+          "history": [
+            "Synthetic log 0"
+          ]
+        },
+        {
+          "filename": "qa-file-1.txt",
+          "modified_utc": "2040-02-04T09:02:00Z",
+          "modified_by": "QA-A-1",
+          "hash_before": "0001",
+          "hash_after": "0001",
+          "history": [
+            "Synthetic log 1"
+          ]
+        },
+        {
+          "filename": "qa-file-2.txt",
+          "modified_utc": "2040-02-04T09:03:00Z",
+          "modified_by": "QA-A-2",
+          "hash_before": "0002",
+          "hash_after": "0002",
+          "history": [
+            "Synthetic log 2"
+          ]
+        },
+        {
+          "filename": "qa-file-3.txt",
+          "modified_utc": "2040-02-04T09:04:00Z",
+          "modified_by": "QA-A-3",
+          "hash_before": "0003",
+          "hash_after": "0003",
+          "history": [
+            "Synthetic log 3"
+          ]
+        },
+        {
+          "filename": "qa-file-4.txt",
+          "modified_utc": "2040-02-04T09:05:00Z",
+          "modified_by": "QA-A-4",
+          "hash_before": "0004",
+          "hash_after": "0004",
+          "history": [
+            "Synthetic log 4"
+          ]
+        },
+        {
+          "filename": "qa-file-5.txt",
+          "modified_utc": "2040-02-04T09:35:00Z",
+          "modified_by": "QA-A-5",
+          "hash_before": "0005",
+          "hash_after": "0005",
+          "history": [
+            "Synthetic log 5"
+          ]
+        },
+        {
+          "filename": "qa-file-6.txt",
+          "modified_utc": "2040-02-04T09:40:00Z",
+          "modified_by": "QA-A-6",
+          "hash_before": "0006",
+          "hash_after": "qa-hash-alpha-6",
+          "history": [
+            "Synthetic write event 6"
+          ]
+        }
+      ]
+    },
+    "deep-dive": {
+      "operands": [
+        10,
+        4
+      ]
+    },
+    "image-forensics": {
+      "operands": [
+        12,
+        3
+      ]
+    },
+    "access-network": {
+      "operands": [
+        14,
+        2
+      ]
+    },
+    "dijkstra": {
+      "operands": [
+        16,
+        5
+      ]
+    },
+    "evidence-seal": {
+      "operands": [
+        18,
+        1
+      ]
+    }
+  }
+}

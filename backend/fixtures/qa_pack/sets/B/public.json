@@ -1,0 +1,186 @@
+{
+  "puzzles": {
+    "wordle": {
+      "starting_clue": "A synthetic curved trajectory around a star."
+    },
+    "topological-sort": {
+      "records": [
+        {
+          "record_id": "QA2",
+          "name": "QA Record QA2",
+          "raw_timestamp": "2040-02-05T16:30+05:30",
+          "timezone": "IST"
+        },
+        {
+          "record_id": "QA4",
+          "name": "QA Record QA4",
+          "raw_timestamp": "2040-02-05T11:01:00Z"
+        },
+        {
+          "record_id": "QA1",
+          "name": "QA Record QA1",
+          "raw_timestamp": "2040-02-05T11:02:00Z"
+        },
+        {
+          "record_id": "QA6",
+          "name": "QA Record QA6",
+          "raw_timestamp": "2040-02-05T11:03:00Z"
+        },
+        {
+          "record_id": "QA3",
+          "name": "QA Record QA3",
+          "raw_timestamp": "2040-02-05T11:04:00Z"
+        },
+        {
+          "record_id": "QA5",
+          "name": "QA Record QA5",
+          "raw_timestamp": "2040-02-05T11:05:00Z"
+        }
+      ],
+      "dependency_clues": [
+        {
+          "text": "QA2 required output from QA1."
+        },
+        {
+          "text": "QA3 required output from QA1."
+        },
+        {
+          "text": "QA4 required output from QA2."
+        },
+        {
+          "text": "QA5 required output from QA3."
+        },
+        {
+          "text": "QA6 required output from QA4."
+        },
+        {
+          "text": "QA6 required output from QA5."
+        }
+      ]
+    },
+    "connections": {
+      "tiles": [
+        "QA-B-01",
+        "QA-B-02",
+        "QA-B-03",
+        "QA-B-04",
+        "QA-B-05",
+        "QA-B-06",
+        "QA-B-07",
+        "QA-B-08",
+        "QA-B-09",
+        "QA-B-10",
+        "QA-B-11",
+        "QA-B-12",
+        "QA-B-13",
+        "QA-B-14",
+        "QA-B-15",
+        "QA-B-16"
+      ]
+    },
+    "metadata-trail": {
+      "files": [
+        {
+          "filename": "qa-file-0.txt",
+          "modified_utc": "2040-02-05T11:01:00Z",
+          "modified_by": "QA-B-0",
+          "hash_before": "0000",
+          "hash_after": "0000",
+          "history": [
+            "Synthetic log 0"
+          ]
+        },
+        {
+          "filename": "qa-file-1.txt",
+          "modified_utc": "2040-02-05T11:02:00Z",
+          "modified_by": "QA-B-1",
+          "hash_before": "0001",
+          "hash_after": "0001",
+          "history": [
+            "Synthetic log 1"
+          ]
+        },
+        {
+          "filename": "qa-file-2.txt",
+          "modified_utc": "2040-02-05T11:03:00Z",
+          "modified_by": "QA-B-2",
+          "hash_before": "0002",
+          "hash_after": "0002",
+          "history": [
+            "Synthetic log 2"
+          ]
+        },
+        {
+          "filename": "qa-file-3.txt",
+          "modified_utc": "2040-02-05T11:04:00Z",
+          "modified_by": "QA-B-3",
+          "hash_before": "0003",
+          "hash_after": "0003",
+          "history": [
+            "Synthetic log 3"
+          ]
+        },
+        {
+          "filename": "qa-file-4.txt",
+          "modified_utc": "2040-02-05T11:05:00Z",
+          "modified_by": "QA-B-4",
+          "hash_before": "0004",
+          "hash_after": "0004",
+          "history": [
+            "Synthetic log 4"
+          ]
+        },
+        {
+          "filename": "qa-file-5.txt",
+          "modified_utc": "2040-02-05T11:35:00Z",
+          "modified_by": "QA-B-5",
+          "hash_before": "0005",
+          "hash_after": "0005",
+          "history": [
+            "Synthetic log 5"
+          ]
+        },
+        {
+          "filename": "qa-file-6.txt",
+          "modified_utc": "2040-02-05T11:40:00Z",
+          "modified_by": "QA-B-6",
+          "hash_before": "0006",
+          "hash_after": "qa-hash-beta-6",
+          "history": [
+            "Synthetic write event 6"
+          ]
+        }
+      ]
+    },
+    "deep-dive": {
+      "operands": [
+        11,
+        4
+      ]
+    },
+    "image-forensics": {
+      "operands": [
+        13,
+        3
+      ]
+    },
+    "access-network": {
+      "operands": [
+        15,
+        2
+      ]
+    },
+    "dijkstra": {
+      "operands": [
+        17,
+        5
+      ]
+    },
+    "evidence-seal": {
+      "operands": [
+        19,
+        1
+      ]
+    }
+  }
+}

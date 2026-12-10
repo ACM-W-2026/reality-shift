@@ -1,0 +1,122 @@
+{
+  "puzzles": {
+    "wordle": {
+      "answer": "PRISM"
+    },
+    "topological-sort": {
+      "records": [
+        {
+          "id": "QA2",
+          "utc": "2040-02-06T14:00:00Z"
+        },
+        {
+          "id": "QA4",
+          "utc": "2040-02-06T14:01:00Z"
+        },
+        {
+          "id": "QA1",
+          "utc": "2040-02-06T14:02:00Z"
+        },
+        {
+          "id": "QA6",
+          "utc": "2040-02-06T14:03:00Z"
+        },
+        {
+          "id": "QA3",
+          "utc": "2040-02-06T14:04:00Z"
+        },
+        {
+          "id": "QA5",
+          "utc": "2040-02-06T14:05:00Z"
+        }
+      ],
+      "edges": [
+        {
+          "from": "QA1",
+          "to": "QA2"
+        },
+        {
+          "from": "QA1",
+          "to": "QA3"
+        },
+        {
+          "from": "QA2",
+          "to": "QA4"
+        },
+        {
+          "from": "QA3",
+          "to": "QA5"
+        },
+        {
+          "from": "QA4",
+          "to": "QA6"
+        },
+        {
+          "from": "QA5",
+          "to": "QA6"
+        }
+      ],
+      "timeline_key": "QA-KEY-GAMMA"
+    },
+    "connections": {
+      "groups": [
+        {
+          "id": "sector-0",
+          "title": "Sector C-1",
+          "tiles": [
+            "QA-C-01",
+            "QA-C-02",
+            "QA-C-03",
+            "QA-C-04"
+          ]
+        },
+        {
+          "id": "sector-1",
+          "title": "Sector C-2",
+          "tiles": [
+            "QA-C-05",
+            "QA-C-06",
+            "QA-C-07",
+            "QA-C-08"
+          ]
+        },
+        {
+          "id": "sector-2",
+          "title": "Sector C-3",
+          "tiles": [
+            "QA-C-09",
+            "QA-C-10",
+            "QA-C-11",
+            "QA-C-12"
+          ]
+        },
+        {
+          "id": "sector-3",
+          "title": "Sector C-4",
+          "tiles": [
+            "QA-C-13",
+            "QA-C-14",
+            "QA-C-15",
+            "QA-C-16"
+          ]
+        }
+      ]
+    },
+    "metadata-trail": {},
+    "deep-dive": {
+      "answer": 16
+    },
+    "image-forensics": {
+      "answer": 17
+    },
+    "access-network": {
+      "answer": 18
+    },
+    "dijkstra": {
+      "answer": 23
+    },
+    "evidence-seal": {
+      "answer": 21
+    }
+  }
+}
