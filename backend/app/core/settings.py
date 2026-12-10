@@ -34,8 +34,9 @@ class Settings(BaseSettings):
     enable_partial_rehearsal: bool = False
     session_ttl_seconds: int = Field(default=14400, ge=60, le=86400)
     max_body_bytes: int = Field(default=32 * 1024, ge=1024, le=256 * 1024)
-    db_pool_size: int = Field(default=6, ge=1, le=40)
+    db_pool_size: int = Field(default=10, ge=1, le=40)
     db_max_overflow: int = Field(default=2, ge=0, le=20)
+    db_pool_timeout_seconds: int = Field(default=8, ge=1, le=30)
     stream_total_cap: int = Field(default=90, ge=1, le=2000)
     stream_ip_cap: int = Field(default=80, ge=1, le=2000)
     stream_session_cap: int = Field(default=2, ge=1, le=8)

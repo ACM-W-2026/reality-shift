@@ -179,10 +179,16 @@ async def run(test, args):
         "access_token"
     ]
     initial = await test.get("/organiser/state", organiser)
-    require(
-        initial["opened_at"] is None and initial["registered"] == 0,
-        "Use a fresh, closed staging event with no participants",
-    )
+    if args.append:
+        require(
+            initial["opened_at"] is not None and initial["registered"] > 0,
+            "Append mode requires an already-open synthetic event",
+        )
+    else:
+        require(
+            initial["opened_at"] is None and initial["registered"] == 0,
+            "Use a fresh, closed staging event with no participants",
+        )
     codes = []
     for start in range(0, args.participants, 100):
         created = await test.action(
@@ -202,22 +208,27 @@ async def run(test, args):
     snapshots = await burst(test.get("/state", token) for token in tokens)
     for code, state in zip(codes, snapshots, strict=True):
         require(state["team_id"] == code["team_id"], "Participant isolation failed")
-        require(state["phase"] == "lobby" and not state["can_start"], "Lobby closed")
-    await test.request(
-        "POST",
-        f"{API}/puzzles/wordle/start",
-        "closed_lobby",
-        token=tokens[0],
-        body=command(snapshots[0]),
-        expect=409,
-    )
+        require(
+            state["phase"] == "lobby" and state["can_start"] is bool(args.append),
+            "Participant lobby state was inconsistent",
+        )
+    if not args.append:
+        await test.request(
+            "POST",
+            f"{API}/puzzles/wordle/start",
+            "closed_lobby",
+            token=tokens[0],
+            body=command(snapshots[0]),
+            expect=409,
+        )
     await test.request(
         "GET", f"{API}/organiser/state", "isolated_admin", token=tokens[0], expect=403
     )
     await test.request(
         "GET", ASSET + "/grant", "locked_asset", token=tokens[0], expect=404
     )
-    await test.action(organiser, "set_visibility", visibility="visible")
+    if not args.append:
+        await test.action(organiser, "set_visibility", visibility="visible")
 
     tasks = []
 
@@ -239,7 +250,8 @@ async def run(test, args):
                 *(("team", token) for token in tokens),
             ]
         )
-        await test.action(organiser, "open_event")
+        if not args.append:
+            await test.action(organiser, "open_event")
         snapshots = await burst(test.get("/state", token) for token in tokens)
         started = await burst(
             test.post("/puzzles/wordle/start", "start_puzzle", token, **command(state))
@@ -281,7 +293,7 @@ async def run(test, args):
         )
         ranking = await test.get("/leaderboard", projector)
         require(
-            len(ranking["entries"]) == args.participants
+            len(ranking["entries"]) == initial["registered"] + args.participants
             and all(row["total"] == 15 for row in ranking["entries"])
             and test.stream_events["board:leaderboard_changed"] > 0,
             "Leaderboard snapshot or live invalidation failed",
@@ -351,6 +363,11 @@ async def main():
     parser.add_argument("--projector", required=True)
     parser.add_argument("--participants", type=int, default=150)
     parser.add_argument(
+        "--append",
+        action="store_true",
+        help="Add a new cohort to an already-open synthetic event",
+    )
+    parser.add_argument(
         "--observe", type=int, default=60, help="Hold streams for seconds"
     )
     parser.add_argument("--expect-restart", action="store_true")
@@ -384,7 +401,17 @@ async def main():
         try:
             await run(test, args)
         except (TimeoutError, RuntimeError, KeyError) as error:
-            print(json.dumps({"passed": False, **test.report()}, indent=2))
+            print(
+                json.dumps(
+                    {
+                        "passed": False,
+                        "participants": args.participants,
+                        "append_mode": args.append,
+                        **test.report(),
+                    },
+                    indent=2,
+                )
+            )
             detail = (
                 str(error) if isinstance(error, RuntimeError) else type(error).__name__
             )
@@ -399,7 +426,17 @@ async def main():
                 name.endswith("unexpected_disconnect") for name in test.stream_events
             )
         )
-        print(json.dumps({"passed": passed, **report}, indent=2))
+        print(
+            json.dumps(
+                {
+                    "passed": passed,
+                    "participants": args.participants,
+                    "append_mode": args.append,
+                    **report,
+                },
+                indent=2,
+            )
+        )
         if not passed:
             parser.exit(
                 1, "Unexpected transport errors or missing restart interruption.\n"
