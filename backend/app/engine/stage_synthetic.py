@@ -44,9 +44,7 @@ def main():
         or not settings.private_data_dir.is_absolute()
         or settings.private_data_dir.name != settings.synthetic_pack_release
     ):
-        parser.exit(
-            1, "Synthetic staging configuration is incomplete or invalid.\n"
-        )
+        parser.exit(1, "Synthetic staging configuration is incomplete or invalid.\n")
 
     try:
         install_private_asset(
@@ -64,7 +62,9 @@ def main():
             f"Private storage rejected the synthetic asset request (HTTP {exc.code}).\n",
         )
     except URLError:
-        parser.exit(1, "Private storage could not be reached for the synthetic asset.\n")
+        parser.exit(
+            1, "Private storage could not be reached for the synthetic asset.\n"
+        )
     except Exception:  # noqa: BLE001 - never expose credentials or object URLs
         parser.exit(1, "Synthetic asset download or checksum validation failed.\n")
 

@@ -68,6 +68,8 @@ export default function ImageForensics({ question, progress, submit, fetchAsset 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const selected = records[index]
+  const canMark = stage === 'compare-localize' && view !== 'fft'
+  const marking = canMark && mark
   const assetId = view === 'original' ? selected?.asset_id : selected?.analysis_views.find(item => item.analysis_type === view)?.asset_id
   const { result, retry } = useAsset(assetId, fetchAsset)
   const id = selected?.sample_id ?? selected?.image_id ?? ''
@@ -117,20 +119,20 @@ export default function ImageForensics({ question, progress, submit, fetchAsset 
       </div>
       <p>ELA shows compression differences, noise residual shows texture inconsistencies, and FFT shows frequency patterns. Use several readings together.</p>
       <div className="forensic-tools">
-        <label>Zoom <input type="range" min={1} max={8} step={0.25} value={zoom} onChange={event => setZoom(Number(event.target.value))} /></label>
-        {!isCalibration && <>
-          <button aria-pressed={mark} onClick={() => setMark(!mark)}>{mark ? 'Switch to pan' : 'Mark region'}</button>
-          <button onClick={() => { setRegions([]); setDraft(undefined); anchor.current = null }}>Clear marks</button>
+        <label>Zoom <input type="range" min={1} max={8} step={0.25} value={zoom} aria-valuetext={`${Math.round(zoom * 100)}%`} onChange={event => setZoom(Number(event.target.value))} /></label>
+        {stage === 'compare-localize' && <>
+          <button aria-pressed={marking} disabled={!canMark} onClick={() => setMark(!mark)}>{marking ? 'Switch to pan' : 'Mark region'}</button>
+          <button disabled={regions.length === 0 && !draft} onClick={() => { setRegions([]); setDraft(undefined); anchor.current = null }}>Clear marks</button>
         </>}
         <button onClick={() => setZoom(1)}>Reset zoom</button>
       </div>
       <div className="forensic-viewport" tabIndex={0} aria-label="Scrollable evidence image">
         {result?.failed ? <p role="alert">Image unavailable. <button onClick={retry}>Retry download</button></p>
           : !result?.url ? <p role="status">Loading image…</p>
-            : <div className={mark ? 'forensic-image marking' : 'forensic-image'}
+            : <div className={marking ? 'forensic-image marking' : 'forensic-image'}
               style={{ width: `${zoom * 100}%`, aspectRatio: isCalibration ? '960 / 540' : '1096 / 1882' }}
               onPointerDown={event => {
-                if (!mark || view === 'fft' || regions.length >= 128 || event.button !== 0) return
+                if (!marking || regions.length >= 128 || event.button !== 0) return
                 event.currentTarget.setPointerCapture(event.pointerId)
                 const [x, y] = coordinate(event)
                 anchor.current = { pointer: event.pointerId, x, y }
