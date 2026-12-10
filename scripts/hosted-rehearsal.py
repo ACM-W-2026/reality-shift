@@ -189,6 +189,14 @@ async def run(test, args):
             initial["opened_at"] is None and initial["registered"] == 0,
             "Use a fresh, closed staging event with no participants",
         )
+    prior_scores = (
+        Counter(
+            (row["team_handle"], row["total"])
+            for row in (await test.get("/leaderboard", projector))["entries"]
+        )
+        if args.append
+        else Counter()
+    )
     codes = []
     for start in range(0, args.participants, 100):
         created = await test.action(
@@ -263,14 +271,17 @@ async def run(test, args):
                 and state["question"]["step_id"] == "sum",
                 "Expected arithmetic-only synthetic content",
             )
+        # A hint bought at zero points has no immediate score delta.
+        # The submission check below verifies the cost is deducted from earned credit.
         hinted = await burst(
             test.post("/puzzles/wordle/hints", "hint_purchase", token, **command(state))
             for token, state in zip(tokens, started, strict=True)
         )
         require(
             all(
-                result["points_delta"] == -1
-                and len(result["state"]["question"]["revealed_hints"]) == 1
+                result["points_delta"] == 0
+                and bool(result["text"])
+                and result["state"]["question"]["revealed_hints"] == [result["text"]]
                 for result in hinted
             ),
             "Hint purchase was not committed consistently",
@@ -294,18 +305,38 @@ async def run(test, args):
         ranking = await test.get("/leaderboard", projector)
         require(
             len(ranking["entries"]) == initial["registered"] + args.participants
-            and all(row["total"] == 15 for row in ranking["entries"])
+            and not (
+                prior_scores
+                - Counter(
+                    (row["team_handle"], row["total"]) for row in ranking["entries"]
+                )
+            )
+            and sum(row["total"] == 15 for row in ranking["entries"])
+            == args.participants
+            + sum(count for (_, score), count in prior_scores.items() if score == 15)
             and test.stream_events["board:leaderboard_changed"] > 0,
             "Leaderboard snapshot or live invalidation failed",
         )
-        grant = (
-            await test.request("GET", ASSET + "/grant", "asset_grant", token=tokens[0])
-        ).json()["url"]
-        require(grant.startswith(ASSET + "/content/"), "Unexpected asset URL")
-        asset = await test.request("GET", grant, "asset_delivery", token=tokens[0])
-        require("no-store" in asset.headers.get("Cache-Control", ""), "Cached asset")
+
+        async def download(token):
+            grant = (
+                await test.request("GET", ASSET + "/grant", "asset_grant", token=token)
+            ).json()["url"]
+            require(grant.startswith(ASSET + "/content/"), "Unexpected asset URL")
+            asset = await test.request("GET", grant, "asset_delivery", token=token)
+            require(
+                "no-store" in asset.headers.get("Cache-Control", ""), "Cached asset"
+            )
+            require(bool(asset.content), "Empty protected asset")
+            return grant
+
+        grants = await burst(download(token) for token in tokens)
         await test.request(
-            "GET", grant, "cross_participant_capability", token=tokens[1], expect=404
+            "GET",
+            grants[0],
+            "cross_participant_capability",
+            token=tokens[1],
+            expect=404,
         )
         for connection in connections:
             connection.cancel()

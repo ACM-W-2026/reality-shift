@@ -6,13 +6,14 @@ import os
 import re
 import shutil
 import tarfile
+import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from app.core.settings import Settings
 from app.engine.catalog import SET_IDS
-from app.engine.private_storage import open_private_object
-from app.services.content import load_pack
+from app.engine.private_storage import _copy_verified, open_private_object
+from app.services.content import Manifest, load_pack
 
 MAX_BYTES = 1024**3
 
@@ -47,6 +48,59 @@ def unpack(archive, target):
                     destination.open("xb") as output,
                 ):
                     shutil.copyfileobj(data, output)
+
+
+def unpack_split(archive, target, storage):
+    origin, key, bucket, object_name = storage
+    prefix = object_name.removesuffix("/backend.zip")
+    total = 0
+    seen = set()
+    with zipfile.ZipFile(archive) as source:
+        for member in source.infolist():
+            path = Path(member.filename)
+            if (
+                path.is_absolute()
+                or ".." in path.parts
+                or path in seen
+                or member.is_dir()
+                or not (
+                    path.parts == ("event_policy.json",)
+                    or (
+                        len(path.parts) >= 3
+                        and path.parts[0] == "sets"
+                        and path.parts[1] in SET_IDS
+                        and path.parts[2] != "assets"
+                    )
+                )
+            ):
+                raise ValueError("Invalid bootstrap entry")
+            seen.add(path)
+            total += member.file_size
+            if total > 8 * 1024**2 or len(seen) > 500:
+                raise ValueError("Bootstrap exceeds release bounds")
+            destination = target / path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with source.open(member) as data, destination.open("xb") as output:
+                shutil.copyfileobj(data, output)
+    for set_id in SET_IDS:
+        root = target / "sets" / set_id
+        manifest = Manifest.model_validate_json((root / "manifest.json").read_bytes())
+        assets = {}
+        for spec in manifest.assets.values():
+            if not re.fullmatch(
+                r"assets/asset-[a-f0-9]{16}\.(jpg|webp|png)", spec.path
+            ):
+                raise ValueError("Invalid runtime object name")
+            if spec.path in assets and assets[spec.path] != spec.sha256:
+                raise ValueError("Conflicting runtime object checksum")
+            assets[spec.path] = spec.sha256
+        for path, checksum in assets.items():
+            destination = root / path
+            destination.parent.mkdir(exist_ok=True)
+            with open_private_object(
+                origin, key, bucket, f"{prefix}/sets/{set_id}/{destination.name}"
+            ) as stream:
+                _copy_verified(stream, destination, checksum)
 
 
 def install(
@@ -106,7 +160,10 @@ def install(
             raise ValueError("Archive checksum mismatch")
         extracted = work / "release"
         extracted.mkdir()
-        unpack(staged_archive, extracted)
+        if storage is not None and storage[3] == f"{version}/backend.zip":
+            unpack_split(staged_archive, extracted, storage)
+        else:
+            unpack(staged_archive, extracted)
         receipt = extracted / ".archive-sha256"
         with receipt.open("x") as output:
             output.write(expected + "\n")
@@ -142,7 +199,10 @@ def main():
             or (
                 storage is not None
                 and settings.pack_storage_object
-                != f"production/{settings.private_data_dir.name}/pack.tar.gz"
+                not in {
+                    f"production/{release.name}/pack.tar.gz",
+                    f"{release.name}/backend.zip",
+                }
             )
         ):
             raise ValueError("Select one versioned, validated production pack source")
