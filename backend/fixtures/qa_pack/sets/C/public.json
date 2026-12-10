@@ -153,33 +153,303 @@
       ]
     },
     "deep-dive": {
-      "operands": [
-        12,
-        4
+      "questions": [
+        {
+          "question_id": "C1",
+          "title": "Synthetic Deep Dive C1",
+          "prompt": "Name a synthetic item from tier set C1.",
+          "scope": "Synthetic QA entity bank",
+          "eligibility_cutoff": null,
+          "cutoff_rule": null,
+          "response_window_seconds": 20,
+          "response_limit": 1
+        },
+        {
+          "question_id": "C2",
+          "title": "Synthetic Deep Dive C2",
+          "prompt": "Name a synthetic item from tier set C2.",
+          "scope": "Synthetic QA entity bank",
+          "eligibility_cutoff": null,
+          "cutoff_rule": null,
+          "response_window_seconds": 20,
+          "response_limit": 1
+        },
+        {
+          "question_id": "C3",
+          "title": "Synthetic Deep Dive C3",
+          "prompt": "Name a synthetic item from tier set C3.",
+          "scope": "Synthetic QA entity bank",
+          "eligibility_cutoff": null,
+          "cutoff_rule": null,
+          "response_window_seconds": 20,
+          "response_limit": 1
+        },
+        {
+          "question_id": "C4",
+          "title": "Synthetic Deep Dive C4",
+          "prompt": "Name a synthetic item from tier set C4.",
+          "scope": "Synthetic QA entity bank",
+          "eligibility_cutoff": null,
+          "cutoff_rule": null,
+          "response_window_seconds": 20,
+          "response_limit": 1
+        }
       ]
     },
     "image-forensics": {
-      "operands": [
-        14,
-        3
+      "instructions": "Inspect calibration and archive views, localize tampering, classify provenance, and restore the breach-origin marker.",
+      "stage_order": [
+        "calibration",
+        "compare-localize",
+        "provenance-classification",
+        "restore-panel"
+      ],
+      "asset_evidence_ids": {
+        "calibration": "lab-controls",
+        "comparison": "lab-views",
+        "origin": "breach-origin"
+      },
+      "calibration_canvas": {
+        "width": 960,
+        "height": 540
+      },
+      "canvas": {
+        "width": 1096,
+        "height": 1882
+      },
+      "calibration_samples": [
+        {
+          "sample_id": "cal-1",
+          "label": "Calibration Sample 1 (Clean)",
+          "asset_id": "qa-cal-1-orig",
+          "analysis_views": [
+            {
+              "analysis_type": "ela",
+              "asset_id": "qa-cal-1-ela"
+            },
+            {
+              "analysis_type": "noise_residual",
+              "asset_id": "qa-cal-1-noise_residual"
+            },
+            {
+              "analysis_type": "fft",
+              "asset_id": "qa-cal-1-fft"
+            }
+          ]
+        },
+        {
+          "sample_id": "cal-2",
+          "label": "Calibration Sample 2 (Manipulated)",
+          "asset_id": "qa-cal-2-orig",
+          "analysis_views": [
+            {
+              "analysis_type": "ela",
+              "asset_id": "qa-cal-2-ela"
+            },
+            {
+              "analysis_type": "noise_residual",
+              "asset_id": "qa-cal-2-noise_residual"
+            },
+            {
+              "analysis_type": "fft",
+              "asset_id": "qa-cal-2-fft"
+            }
+          ]
+        }
+      ],
+      "images": [
+        {
+          "image_id": "img-1",
+          "label": "Archive Frame 1",
+          "asset_id": "qa-img-1-orig",
+          "analysis_views": [
+            {
+              "analysis_type": "ela",
+              "asset_id": "qa-img-1-ela"
+            },
+            {
+              "analysis_type": "noise_residual",
+              "asset_id": "qa-img-1-noise_residual"
+            },
+            {
+              "analysis_type": "fft",
+              "asset_id": "qa-img-1-fft"
+            }
+          ]
+        },
+        {
+          "image_id": "img-2",
+          "label": "Archive Frame 2",
+          "asset_id": "qa-img-2-orig",
+          "analysis_views": [
+            {
+              "analysis_type": "ela",
+              "asset_id": "qa-img-2-ela"
+            },
+            {
+              "analysis_type": "noise_residual",
+              "asset_id": "qa-img-2-noise_residual"
+            },
+            {
+              "analysis_type": "fft",
+              "asset_id": "qa-img-2-fft"
+            }
+          ]
+        },
+        {
+          "image_id": "img-3",
+          "label": "Archive Frame 3",
+          "asset_id": "qa-img-3-orig",
+          "analysis_views": [
+            {
+              "analysis_type": "ela",
+              "asset_id": "qa-img-3-ela"
+            },
+            {
+              "analysis_type": "noise_residual",
+              "asset_id": "qa-img-3-noise_residual"
+            },
+            {
+              "analysis_type": "fft",
+              "asset_id": "qa-img-3-fft"
+            }
+          ]
+        }
       ]
     },
     "access-network": {
-      "operands": [
-        16,
-        2
+      "candidates": [
+        {
+          "from": "A",
+          "to": "B",
+          "weight": 1
+        },
+        {
+          "from": "A",
+          "to": "C",
+          "weight": 1
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "weight": 2
+        },
+        {
+          "from": "B",
+          "to": "D",
+          "weight": 1
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "weight": 1
+        },
+        {
+          "from": "C",
+          "to": "E",
+          "weight": 4
+        },
+        {
+          "from": "D",
+          "to": "E",
+          "weight": 1
+        },
+        {
+          "from": "D",
+          "to": "F",
+          "weight": 5
+        },
+        {
+          "from": "E",
+          "to": "F",
+          "weight": 1
+        },
+        {
+          "from": "A",
+          "to": "E",
+          "weight": 9
+        },
+        {
+          "from": "B",
+          "to": "F",
+          "weight": 8
+        },
+        {
+          "from": "A",
+          "to": "F",
+          "weight": 12
+        }
       ]
     },
     "dijkstra": {
-      "operands": [
-        18,
-        5
+      "nodes": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F"
       ]
     },
     "evidence-seal": {
-      "operands": [
-        20,
-        1
+      "cards": [
+        {
+          "card_id": "card-1",
+          "title": "Evidence Card 1 (Valid)",
+          "content": {
+            "summary": "Synthetic verified provenance record 1",
+            "match_status": "verified"
+          }
+        },
+        {
+          "card_id": "card-2",
+          "title": "Evidence Card 2 (Valid)",
+          "content": {
+            "summary": "Synthetic QA record 2 for Set C"
+          }
+        },
+        {
+          "card_id": "card-3",
+          "title": "Evidence Card 3 (Valid)",
+          "content": {
+            "summary": "Synthetic QA record 3 for Set C"
+          }
+        },
+        {
+          "card_id": "card-4",
+          "title": "Evidence Card 4 (Valid)",
+          "content": {
+            "summary": "Synthetic QA record 4 for Set C"
+          }
+        },
+        {
+          "card_id": "card-5",
+          "title": "Evidence Card 5 (Valid)",
+          "content": {
+            "summary": "Synthetic QA record 5 for Set C"
+          }
+        },
+        {
+          "card_id": "card-6",
+          "title": "Evidence Card 6 (Decoy)",
+          "content": {
+            "summary": "Synthetic QA record 6 for Set C"
+          }
+        },
+        {
+          "card_id": "card-7",
+          "title": "Evidence Card 7 (Decoy)",
+          "content": {
+            "summary": "Synthetic QA record 7 for Set C"
+          }
+        },
+        {
+          "card_id": "card-8",
+          "title": "Evidence Card 8 (Decoy)",
+          "content": {
+            "summary": "Synthetic QA record 8 for Set C"
+          }
+        }
       ]
     }
   }

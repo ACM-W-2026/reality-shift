@@ -104,19 +104,1157 @@
     },
     "metadata-trail": {},
     "deep-dive": {
-      "answer": 15
+      "questions": [
+        {
+          "question_id": "B1",
+          "canonical_answers": [
+            {
+              "canonical_id": "B1-t1-0",
+              "canonical_name": "QATier1Item0Q1B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b1-t1-0"
+              ]
+            },
+            {
+              "canonical_id": "B1-t1-1",
+              "canonical_name": "QATier1Item1Q1B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b1-t1-1"
+              ]
+            },
+            {
+              "canonical_id": "B1-t1-2",
+              "canonical_name": "QATier1Item2Q1B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b1-t1-2"
+              ]
+            },
+            {
+              "canonical_id": "B1-t1-3",
+              "canonical_name": "QATier1Item3Q1B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b1-t1-3"
+              ]
+            },
+            {
+              "canonical_id": "B1-t1-4",
+              "canonical_name": "QATier1Item4Q1B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b1-t1-4"
+              ]
+            },
+            {
+              "canonical_id": "B1-t3-0",
+              "canonical_name": "QATier3Item0Q1B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b1-t3-0"
+              ]
+            },
+            {
+              "canonical_id": "B1-t3-1",
+              "canonical_name": "QATier3Item1Q1B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b1-t3-1"
+              ]
+            },
+            {
+              "canonical_id": "B1-t3-2",
+              "canonical_name": "QATier3Item2Q1B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b1-t3-2"
+              ]
+            },
+            {
+              "canonical_id": "B1-t3-3",
+              "canonical_name": "QATier3Item3Q1B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b1-t3-3"
+              ]
+            },
+            {
+              "canonical_id": "B1-t3-4",
+              "canonical_name": "QATier3Item4Q1B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b1-t3-4"
+              ]
+            },
+            {
+              "canonical_id": "B1-t6-0",
+              "canonical_name": "QATier6Item0Q1B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b1-t6-0"
+              ]
+            },
+            {
+              "canonical_id": "B1-t6-1",
+              "canonical_name": "QATier6Item1Q1B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b1-t6-1"
+              ]
+            },
+            {
+              "canonical_id": "B1-t6-2",
+              "canonical_name": "QATier6Item2Q1B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b1-t6-2"
+              ]
+            },
+            {
+              "canonical_id": "B1-t6-3",
+              "canonical_name": "QATier6Item3Q1B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b1-t6-3"
+              ]
+            },
+            {
+              "canonical_id": "B1-t6-4",
+              "canonical_name": "QATier6Item4Q1B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b1-t6-4"
+              ]
+            },
+            {
+              "canonical_id": "B1-t10-0",
+              "canonical_name": "QATier10Item0Q1B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b1-t10-0"
+              ]
+            },
+            {
+              "canonical_id": "B1-t10-1",
+              "canonical_name": "QATier10Item1Q1B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b1-t10-1"
+              ]
+            },
+            {
+              "canonical_id": "B1-t10-2",
+              "canonical_name": "QATier10Item2Q1B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b1-t10-2"
+              ]
+            },
+            {
+              "canonical_id": "B1-t10-3",
+              "canonical_name": "QATier10Item3Q1B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b1-t10-3"
+              ]
+            },
+            {
+              "canonical_id": "B1-t10-4",
+              "canonical_name": "QATier10Item4Q1B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b1-t10-4"
+              ]
+            },
+            {
+              "canonical_id": "B1-t15-0",
+              "canonical_name": "QATier15Item0Q1B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b1-t15-0"
+              ]
+            },
+            {
+              "canonical_id": "B1-t15-1",
+              "canonical_name": "QATier15Item1Q1B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b1-t15-1"
+              ]
+            },
+            {
+              "canonical_id": "B1-t15-2",
+              "canonical_name": "QATier15Item2Q1B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b1-t15-2"
+              ]
+            },
+            {
+              "canonical_id": "B1-t15-3",
+              "canonical_name": "QATier15Item3Q1B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b1-t15-3"
+              ]
+            },
+            {
+              "canonical_id": "B1-t15-4",
+              "canonical_name": "QATier15Item4Q1B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b1-t15-4"
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "B2",
+          "canonical_answers": [
+            {
+              "canonical_id": "B2-t1-0",
+              "canonical_name": "QATier1Item0Q2B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b2-t1-0"
+              ]
+            },
+            {
+              "canonical_id": "B2-t1-1",
+              "canonical_name": "QATier1Item1Q2B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b2-t1-1"
+              ]
+            },
+            {
+              "canonical_id": "B2-t1-2",
+              "canonical_name": "QATier1Item2Q2B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b2-t1-2"
+              ]
+            },
+            {
+              "canonical_id": "B2-t1-3",
+              "canonical_name": "QATier1Item3Q2B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b2-t1-3"
+              ]
+            },
+            {
+              "canonical_id": "B2-t1-4",
+              "canonical_name": "QATier1Item4Q2B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b2-t1-4"
+              ]
+            },
+            {
+              "canonical_id": "B2-t3-0",
+              "canonical_name": "QATier3Item0Q2B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b2-t3-0"
+              ]
+            },
+            {
+              "canonical_id": "B2-t3-1",
+              "canonical_name": "QATier3Item1Q2B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b2-t3-1"
+              ]
+            },
+            {
+              "canonical_id": "B2-t3-2",
+              "canonical_name": "QATier3Item2Q2B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b2-t3-2"
+              ]
+            },
+            {
+              "canonical_id": "B2-t3-3",
+              "canonical_name": "QATier3Item3Q2B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b2-t3-3"
+              ]
+            },
+            {
+              "canonical_id": "B2-t3-4",
+              "canonical_name": "QATier3Item4Q2B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b2-t3-4"
+              ]
+            },
+            {
+              "canonical_id": "B2-t6-0",
+              "canonical_name": "QATier6Item0Q2B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b2-t6-0"
+              ]
+            },
+            {
+              "canonical_id": "B2-t6-1",
+              "canonical_name": "QATier6Item1Q2B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b2-t6-1"
+              ]
+            },
+            {
+              "canonical_id": "B2-t6-2",
+              "canonical_name": "QATier6Item2Q2B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b2-t6-2"
+              ]
+            },
+            {
+              "canonical_id": "B2-t6-3",
+              "canonical_name": "QATier6Item3Q2B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b2-t6-3"
+              ]
+            },
+            {
+              "canonical_id": "B2-t6-4",
+              "canonical_name": "QATier6Item4Q2B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b2-t6-4"
+              ]
+            },
+            {
+              "canonical_id": "B2-t10-0",
+              "canonical_name": "QATier10Item0Q2B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b2-t10-0"
+              ]
+            },
+            {
+              "canonical_id": "B2-t10-1",
+              "canonical_name": "QATier10Item1Q2B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b2-t10-1"
+              ]
+            },
+            {
+              "canonical_id": "B2-t10-2",
+              "canonical_name": "QATier10Item2Q2B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b2-t10-2"
+              ]
+            },
+            {
+              "canonical_id": "B2-t10-3",
+              "canonical_name": "QATier10Item3Q2B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b2-t10-3"
+              ]
+            },
+            {
+              "canonical_id": "B2-t10-4",
+              "canonical_name": "QATier10Item4Q2B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b2-t10-4"
+              ]
+            },
+            {
+              "canonical_id": "B2-t15-0",
+              "canonical_name": "QATier15Item0Q2B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b2-t15-0"
+              ]
+            },
+            {
+              "canonical_id": "B2-t15-1",
+              "canonical_name": "QATier15Item1Q2B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b2-t15-1"
+              ]
+            },
+            {
+              "canonical_id": "B2-t15-2",
+              "canonical_name": "QATier15Item2Q2B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b2-t15-2"
+              ]
+            },
+            {
+              "canonical_id": "B2-t15-3",
+              "canonical_name": "QATier15Item3Q2B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b2-t15-3"
+              ]
+            },
+            {
+              "canonical_id": "B2-t15-4",
+              "canonical_name": "QATier15Item4Q2B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b2-t15-4"
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "B3",
+          "canonical_answers": [
+            {
+              "canonical_id": "B3-t1-0",
+              "canonical_name": "QATier1Item0Q3B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b3-t1-0"
+              ]
+            },
+            {
+              "canonical_id": "B3-t1-1",
+              "canonical_name": "QATier1Item1Q3B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b3-t1-1"
+              ]
+            },
+            {
+              "canonical_id": "B3-t1-2",
+              "canonical_name": "QATier1Item2Q3B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b3-t1-2"
+              ]
+            },
+            {
+              "canonical_id": "B3-t1-3",
+              "canonical_name": "QATier1Item3Q3B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b3-t1-3"
+              ]
+            },
+            {
+              "canonical_id": "B3-t1-4",
+              "canonical_name": "QATier1Item4Q3B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b3-t1-4"
+              ]
+            },
+            {
+              "canonical_id": "B3-t3-0",
+              "canonical_name": "QATier3Item0Q3B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b3-t3-0"
+              ]
+            },
+            {
+              "canonical_id": "B3-t3-1",
+              "canonical_name": "QATier3Item1Q3B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b3-t3-1"
+              ]
+            },
+            {
+              "canonical_id": "B3-t3-2",
+              "canonical_name": "QATier3Item2Q3B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b3-t3-2"
+              ]
+            },
+            {
+              "canonical_id": "B3-t3-3",
+              "canonical_name": "QATier3Item3Q3B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b3-t3-3"
+              ]
+            },
+            {
+              "canonical_id": "B3-t3-4",
+              "canonical_name": "QATier3Item4Q3B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b3-t3-4"
+              ]
+            },
+            {
+              "canonical_id": "B3-t6-0",
+              "canonical_name": "QATier6Item0Q3B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b3-t6-0"
+              ]
+            },
+            {
+              "canonical_id": "B3-t6-1",
+              "canonical_name": "QATier6Item1Q3B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b3-t6-1"
+              ]
+            },
+            {
+              "canonical_id": "B3-t6-2",
+              "canonical_name": "QATier6Item2Q3B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b3-t6-2"
+              ]
+            },
+            {
+              "canonical_id": "B3-t6-3",
+              "canonical_name": "QATier6Item3Q3B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b3-t6-3"
+              ]
+            },
+            {
+              "canonical_id": "B3-t6-4",
+              "canonical_name": "QATier6Item4Q3B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b3-t6-4"
+              ]
+            },
+            {
+              "canonical_id": "B3-t10-0",
+              "canonical_name": "QATier10Item0Q3B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b3-t10-0"
+              ]
+            },
+            {
+              "canonical_id": "B3-t10-1",
+              "canonical_name": "QATier10Item1Q3B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b3-t10-1"
+              ]
+            },
+            {
+              "canonical_id": "B3-t10-2",
+              "canonical_name": "QATier10Item2Q3B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b3-t10-2"
+              ]
+            },
+            {
+              "canonical_id": "B3-t10-3",
+              "canonical_name": "QATier10Item3Q3B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b3-t10-3"
+              ]
+            },
+            {
+              "canonical_id": "B3-t10-4",
+              "canonical_name": "QATier10Item4Q3B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b3-t10-4"
+              ]
+            },
+            {
+              "canonical_id": "B3-t15-0",
+              "canonical_name": "QATier15Item0Q3B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b3-t15-0"
+              ]
+            },
+            {
+              "canonical_id": "B3-t15-1",
+              "canonical_name": "QATier15Item1Q3B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b3-t15-1"
+              ]
+            },
+            {
+              "canonical_id": "B3-t15-2",
+              "canonical_name": "QATier15Item2Q3B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b3-t15-2"
+              ]
+            },
+            {
+              "canonical_id": "B3-t15-3",
+              "canonical_name": "QATier15Item3Q3B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b3-t15-3"
+              ]
+            },
+            {
+              "canonical_id": "B3-t15-4",
+              "canonical_name": "QATier15Item4Q3B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b3-t15-4"
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "B4",
+          "canonical_answers": [
+            {
+              "canonical_id": "B4-t1-0",
+              "canonical_name": "QATier1Item0Q4B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b4-t1-0"
+              ]
+            },
+            {
+              "canonical_id": "B4-t1-1",
+              "canonical_name": "QATier1Item1Q4B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b4-t1-1"
+              ]
+            },
+            {
+              "canonical_id": "B4-t1-2",
+              "canonical_name": "QATier1Item2Q4B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b4-t1-2"
+              ]
+            },
+            {
+              "canonical_id": "B4-t1-3",
+              "canonical_name": "QATier1Item3Q4B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b4-t1-3"
+              ]
+            },
+            {
+              "canonical_id": "B4-t1-4",
+              "canonical_name": "QATier1Item4Q4B",
+              "raw_tier": 1,
+              "aliases": [
+                "qa-b4-t1-4"
+              ]
+            },
+            {
+              "canonical_id": "B4-t3-0",
+              "canonical_name": "QATier3Item0Q4B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b4-t3-0"
+              ]
+            },
+            {
+              "canonical_id": "B4-t3-1",
+              "canonical_name": "QATier3Item1Q4B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b4-t3-1"
+              ]
+            },
+            {
+              "canonical_id": "B4-t3-2",
+              "canonical_name": "QATier3Item2Q4B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b4-t3-2"
+              ]
+            },
+            {
+              "canonical_id": "B4-t3-3",
+              "canonical_name": "QATier3Item3Q4B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b4-t3-3"
+              ]
+            },
+            {
+              "canonical_id": "B4-t3-4",
+              "canonical_name": "QATier3Item4Q4B",
+              "raw_tier": 3,
+              "aliases": [
+                "qa-b4-t3-4"
+              ]
+            },
+            {
+              "canonical_id": "B4-t6-0",
+              "canonical_name": "QATier6Item0Q4B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b4-t6-0"
+              ]
+            },
+            {
+              "canonical_id": "B4-t6-1",
+              "canonical_name": "QATier6Item1Q4B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b4-t6-1"
+              ]
+            },
+            {
+              "canonical_id": "B4-t6-2",
+              "canonical_name": "QATier6Item2Q4B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b4-t6-2"
+              ]
+            },
+            {
+              "canonical_id": "B4-t6-3",
+              "canonical_name": "QATier6Item3Q4B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b4-t6-3"
+              ]
+            },
+            {
+              "canonical_id": "B4-t6-4",
+              "canonical_name": "QATier6Item4Q4B",
+              "raw_tier": 6,
+              "aliases": [
+                "qa-b4-t6-4"
+              ]
+            },
+            {
+              "canonical_id": "B4-t10-0",
+              "canonical_name": "QATier10Item0Q4B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b4-t10-0"
+              ]
+            },
+            {
+              "canonical_id": "B4-t10-1",
+              "canonical_name": "QATier10Item1Q4B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b4-t10-1"
+              ]
+            },
+            {
+              "canonical_id": "B4-t10-2",
+              "canonical_name": "QATier10Item2Q4B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b4-t10-2"
+              ]
+            },
+            {
+              "canonical_id": "B4-t10-3",
+              "canonical_name": "QATier10Item3Q4B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b4-t10-3"
+              ]
+            },
+            {
+              "canonical_id": "B4-t10-4",
+              "canonical_name": "QATier10Item4Q4B",
+              "raw_tier": 10,
+              "aliases": [
+                "qa-b4-t10-4"
+              ]
+            },
+            {
+              "canonical_id": "B4-t15-0",
+              "canonical_name": "QATier15Item0Q4B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b4-t15-0"
+              ]
+            },
+            {
+              "canonical_id": "B4-t15-1",
+              "canonical_name": "QATier15Item1Q4B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b4-t15-1"
+              ]
+            },
+            {
+              "canonical_id": "B4-t15-2",
+              "canonical_name": "QATier15Item2Q4B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b4-t15-2"
+              ]
+            },
+            {
+              "canonical_id": "B4-t15-3",
+              "canonical_name": "QATier15Item3Q4B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b4-t15-3"
+              ]
+            },
+            {
+              "canonical_id": "B4-t15-4",
+              "canonical_name": "QATier15Item4Q4B",
+              "raw_tier": 15,
+              "aliases": [
+                "qa-b4-t15-4"
+              ]
+            }
+          ]
+        }
+      ]
     },
     "image-forensics": {
-      "answer": 16
+      "calibration_answer_key": {
+        "cal-1": "clean",
+        "cal-2": "locally_manipulated"
+      },
+      "manipulated_image_id": "img-2",
+      "classification_by_image_id": {
+        "img-1": "reference_original",
+        "img-2": "locally_manipulated",
+        "img-3": "authentic_global_alternate"
+      },
+      "origin_marker_asset_id": "qa-origin-marker",
+      "localisation_mask_path": "mask-1096x1882.png",
+      "localisation_mask_sha256": "39d07c65134b821566440ff491a02e6a323734b56de3a727a2af8a9c591d150f",
+      "localization_tolerance": {
+        "mask_alpha_threshold": 128,
+        "min_mask_recall": 0.6,
+        "min_brush_precision": 0.1,
+        "max_brush_area_fraction": 0.05
+      },
+      "provenance": {
+        "investigation_set": "B",
+        "relationship_status": "verified",
+        "round2_file_name": "qa-file-6.txt",
+        "modifying_account_id": "QA-B-6",
+        "modification_timestamp_utc": "2040-02-05T11:40:00Z",
+        "round2_original_game_hash_fragment": "0006",
+        "round2_current_game_hash_fragment": "qa-hash-beta-6",
+        "round3_image_asset_id": "qa-img-2-orig",
+        "round3_image_binary_sha256": "409bc5bcb283df95e176e51a813b49885d0cdf5f016058655525c4841643021a",
+        "provenance_event_id": "QA-EVT-B-1"
+      }
     },
     "access-network": {
-      "answer": 17
+      "genuine": [
+        {
+          "from": "A",
+          "to": "B",
+          "weight": 1
+        },
+        {
+          "from": "A",
+          "to": "C",
+          "weight": 1
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "weight": 2
+        },
+        {
+          "from": "B",
+          "to": "D",
+          "weight": 1
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "weight": 1
+        },
+        {
+          "from": "C",
+          "to": "E",
+          "weight": 4
+        },
+        {
+          "from": "D",
+          "to": "E",
+          "weight": 1
+        },
+        {
+          "from": "D",
+          "to": "F",
+          "weight": 5
+        },
+        {
+          "from": "E",
+          "to": "F",
+          "weight": 1
+        }
+      ],
+      "source": "A"
     },
     "dijkstra": {
-      "answer": 22
+      "source": "A",
+      "destination": "F",
+      "graph": [
+        {
+          "from": "A",
+          "to": "B",
+          "weight": 1
+        },
+        {
+          "from": "A",
+          "to": "C",
+          "weight": 1
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "weight": 2
+        },
+        {
+          "from": "B",
+          "to": "D",
+          "weight": 1
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "weight": 1
+        },
+        {
+          "from": "C",
+          "to": "E",
+          "weight": 4
+        },
+        {
+          "from": "D",
+          "to": "E",
+          "weight": 1
+        },
+        {
+          "from": "D",
+          "to": "F",
+          "weight": 5
+        },
+        {
+          "from": "E",
+          "to": "F",
+          "weight": 1
+        }
+      ],
+      "designated_relaxation_checkpoints": [
+        {
+          "settled_node": "B",
+          "predecessor": "B",
+          "target_node": "D",
+          "old_distance": null,
+          "new_distance": 2
+        },
+        {
+          "settled_node": "D",
+          "predecessor": "D",
+          "target_node": "E",
+          "old_distance": 5,
+          "new_distance": 3
+        }
+      ],
+      "answer_key": {
+        "settlement_order": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F"
+        ],
+        "distances": {
+          "A": 0,
+          "B": 1,
+          "C": 1,
+          "D": 2,
+          "E": 3,
+          "F": 4
+        },
+        "route": [
+          "A",
+          "B",
+          "D",
+          "E",
+          "F"
+        ],
+        "cost": 4,
+        "predecessors": {
+          "A": null,
+          "B": "A",
+          "C": "A",
+          "D": "B",
+          "E": "D",
+          "F": "E"
+        },
+        "trace": [
+          {
+            "node": "A",
+            "distances_after": {
+              "A": 0,
+              "B": 1,
+              "C": 1,
+              "D": null,
+              "E": null,
+              "F": null
+            },
+            "predecessors_after": {
+              "A": null,
+              "B": "A",
+              "C": "A",
+              "D": null,
+              "E": null,
+              "F": null
+            }
+          },
+          {
+            "node": "B",
+            "distances_after": {
+              "A": 0,
+              "B": 1,
+              "C": 1,
+              "D": 2,
+              "E": null,
+              "F": null
+            },
+            "predecessors_after": {
+              "A": null,
+              "B": "A",
+              "C": "A",
+              "D": "B",
+              "E": null,
+              "F": null
+            }
+          },
+          {
+            "node": "C",
+            "distances_after": {
+              "A": 0,
+              "B": 1,
+              "C": 1,
+              "D": 2,
+              "E": 5,
+              "F": null
+            },
+            "predecessors_after": {
+              "A": null,
+              "B": "A",
+              "C": "A",
+              "D": "B",
+              "E": "C",
+              "F": null
+            }
+          },
+          {
+            "node": "D",
+            "distances_after": {
+              "A": 0,
+              "B": 1,
+              "C": 1,
+              "D": 2,
+              "E": 3,
+              "F": 7
+            },
+            "predecessors_after": {
+              "A": null,
+              "B": "A",
+              "C": "A",
+              "D": "B",
+              "E": "D",
+              "F": "D"
+            }
+          },
+          {
+            "node": "E",
+            "distances_after": {
+              "A": 0,
+              "B": 1,
+              "C": 1,
+              "D": 2,
+              "E": 3,
+              "F": 4
+            },
+            "predecessors_after": {
+              "A": null,
+              "B": "A",
+              "C": "A",
+              "D": "B",
+              "E": "D",
+              "F": "E"
+            }
+          },
+          {
+            "node": "F",
+            "distances_after": {
+              "A": 0,
+              "B": 1,
+              "C": 1,
+              "D": 2,
+              "E": 3,
+              "F": 4
+            },
+            "predecessors_after": {
+              "A": null,
+              "B": "A",
+              "C": "A",
+              "D": "B",
+              "E": "D",
+              "F": "E"
+            }
+          }
+        ]
+      }
     },
     "evidence-seal": {
-      "answer": 20
+      "required_valid_card_ids": [
+        "card-1",
+        "card-2",
+        "card-3",
+        "card-4",
+        "card-5"
+      ],
+      "culprit": "QA Culprit Beta",
+      "registry": {
+        "account_id": "QA-B-6",
+        "control_or_delegation_record_id": "QA-CTRL-B",
+        "audit_reference": "QA-AUDIT-B",
+        "controlling_authority": "QA Oversight",
+        "audit_record": {
+          "account_id": "QA-B-6",
+          "file_name": "qa-file-6.txt",
+          "modified_utc": "2040-02-05T11:40:00Z",
+          "image_provenance_event_id": "QA-EVT-B-1",
+          "audit_reference": "QA-AUDIT-B"
+        },
+        "control_record": {
+          "id": "QA-CTRL-B",
+          "account_id": "QA-B-6",
+          "controller": "QA Oversight",
+          "audit_reference": "QA-AUDIT-B"
+        }
+      }
     }
   }
 }

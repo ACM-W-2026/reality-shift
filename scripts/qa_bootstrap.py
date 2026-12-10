@@ -75,9 +75,9 @@ def main() -> None:
         private_data_dir=pack_dir,
         event_slug=event_slug,
         enable_synthetic=False,
-        enable_partial_rehearsal=True,
+        enable_partial_rehearsal=False,
     )
-    pack = load_pack(pack_dir, synthetic=False, partial_rehearsal=True)
+    pack = load_pack(pack_dir, synthetic=False, partial_rehearsal=False)
     policy = EventPolicy.model_validate_json(policy_path.read_bytes())
 
     engine = build_engine(settings)
@@ -100,6 +100,7 @@ def main() -> None:
                 ("lobby", "QA Lobby Investigator", "A"),
                 ("r12_a", "QA Alpha Investigator", "A"),
                 ("r12_b", "QA Beta Investigator", "B"),
+                ("r34_recovery", "QA R34 Recovery Investigator", "B"),
                 ("recovery", "QA Recovery Investigator", "C"),
                 ("sessions", "QA Session Investigator", "A"),
                 ("network", "QA Network Investigator", "B"),

@@ -140,3 +140,41 @@ export async function finalizeEvent(page: Page, reason: string): Promise<void> {
   await dialog.getByRole('button', { name: 'Finalize results', exact: true }).click()
   await expect(page.getByText('Results finalized')).toBeVisible()
 }
+
+export async function reviewDeepDiveEntry(
+  page: Page,
+  displayName: string,
+  decision: { action: 'approve'; tier: '1' | '3' | '6' | '10' | '15' } | { action: 'reject' },
+  reason: string,
+): Promise<void> {
+  await page.getByRole('button', { name: /Review queue/ }).click()
+  const card = page.locator('article.ops-review', { hasText: displayName }).first()
+  await expect(card).toBeVisible()
+  if (decision.action === 'approve') {
+    await card.getByRole('button', { name: 'Approve', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await dialog.getByLabel('Rarity tier').selectOption(decision.tier)
+    await dialog.getByLabel('Audit reason').fill(reason)
+    await dialog.getByLabel('I confirm this action.').check()
+    await dialog.getByRole('button', { name: 'Approve answer', exact: true }).click()
+    await expect(dialog).toBeHidden()
+  } else {
+    await card.getByRole('button', { name: 'Reject', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await dialog.getByLabel('Audit reason').fill(reason)
+    await dialog.getByLabel('I confirm this action.').check()
+    await dialog.getByRole('button', { name: 'Reject answer', exact: true }).click()
+    await expect(dialog).toBeHidden()
+  }
+}
+
+export async function downloadParticipantReport(page: Page, displayName: string): Promise<Record<string, unknown>> {
+  const row = page.getByRole('row', { name: new RegExp(displayName) })
+  const downloadPromise = page.waitForEvent('download')
+  await row.getByRole('button', { name: 'Download report', exact: true }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toMatch(/^investigation-.*\.json$/)
+  return JSON.parse(readFileSync((await download.path())!, 'utf8')) as Record<string, unknown>
+}

@@ -45,7 +45,7 @@ export default defineConfig({
         PRIVATE_DATA_DIR: 'fixtures/qa_pack',
         EVENT_SLUG: eventSlug,
         ENABLE_SYNTHETIC: 'false',
-        ENABLE_PARTIAL_REHEARSAL: 'true',
+        ENABLE_PARTIAL_REHEARSAL: 'false',
         QA_POLICY_FILE: 'fixtures/qa_policy.json',
         QA_CREDENTIALS_DIR: credentialsDir,
       },

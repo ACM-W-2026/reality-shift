@@ -1,5 +1,9 @@
 {
   "version": 1,
+  "deep_dive_scoring": {
+    "rounding": "half_up",
+    "unlisted": "reconcile"
+  },
   "leaderboard_visibility": "hidden",
   "round_duration_seconds": {
     "r1": 660,
@@ -37,36 +41,36 @@
       "timeout_action": "complete"
     },
     "deep-dive": {
-      "attempt_limit": 3,
-      "hint_costs": [1],
+      "attempt_limit": null,
+      "hint_costs": [],
       "assistance_penalty": 2,
       "timeout_credit_cap": 0,
       "timeout_action": "complete"
     },
     "image-forensics": {
-      "attempt_limit": 3,
-      "hint_costs": [1],
+      "attempt_limit": null,
+      "hint_costs": [],
       "assistance_penalty": 2,
       "timeout_credit_cap": 0,
       "timeout_action": "complete"
     },
     "access-network": {
-      "attempt_limit": 3,
-      "hint_costs": [1],
+      "attempt_limit": null,
+      "hint_costs": [],
       "assistance_penalty": 2,
       "timeout_credit_cap": 0,
       "timeout_action": "complete"
     },
     "dijkstra": {
-      "attempt_limit": 3,
-      "hint_costs": [1],
+      "attempt_limit": null,
+      "hint_costs": [],
       "assistance_penalty": 2,
       "timeout_credit_cap": 0,
       "timeout_action": "complete"
     },
     "evidence-seal": {
-      "attempt_limit": 3,
-      "hint_costs": [1],
+      "attempt_limit": null,
+      "hint_costs": [],
       "assistance_penalty": 2,
       "timeout_credit_cap": 0,
       "timeout_action": "complete"

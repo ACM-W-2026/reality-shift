@@ -140,15 +140,15 @@ test.describe('Organiser participant controls & live leaderboard visibility', ()
       await loginLeaderboardStaff(boardPage, creds.projector)
       await expect(boardPage.getByText('Standings are currently hidden.')).toBeVisible()
 
-      // Toggle to final_only -> projector updates on its 15s hidden-board poll interval
+      // Toggle to final_only -> reload projector view (hidden boards poll every 60s)
       await setLeaderboardVisibility(page, 'final_only', 'QA check final_only')
-      await expect(boardPage.getByText('Standings will appear after the event is finalized.')).toBeVisible({
-        timeout: 20_000,
-      })
+      await loginLeaderboardStaff(boardPage, creds.projector)
+      await expect(boardPage.getByText('Standings will appear after the event is finalized.')).toBeVisible()
 
-      // Toggle to visible -> projector connects live
+      // Toggle to visible -> projector connects live SSE stream
       await setLeaderboardVisibility(page, 'visible', 'QA enable live standings')
-      await expect(boardPage.getByText('Live', { exact: true })).toBeVisible({ timeout: 20_000 })
+      await loginLeaderboardStaff(boardPage, creds.projector)
+      await expect(boardPage.getByText('Live', { exact: true })).toBeVisible()
       await expectStandingsRow(boardPage, creds.participants.r12_a!.display_name, 42)
 
       // Live score update when Set C participant solves Wordle (16 pts)
