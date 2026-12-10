@@ -7,7 +7,7 @@ import { decisions, rounds } from './catalog'
 import { Scene } from '../../components/cinematic/Scene'
 import { Results, RoundIntro, Workspace } from './Workspace'
 
-const Rehearsal = import.meta.env.DEV ? lazy(() => import('../puzzles/Rehearsal')) : null
+const Rehearsal = (import.meta.env.DEV || import.meta.env.MODE === 'staging') ? lazy(() => import('../puzzles/Rehearsal')) : null
 type Choice = TeamState['decisions'][number]['choice']
 const perspectives: Record<Choice, string> = {
   original: 'Chronological reference index', divergent: 'Divergence reference index',

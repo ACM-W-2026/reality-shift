@@ -51,7 +51,7 @@ export function subscribeTeam(token: string, callbacks: {
       }
       if (signal.aborted) return
       callbacks.status('Reconnecting')
-      await pause(Math.max(retryAfter, delay * (0.8 + Math.random() * 0.4)), signal)
+      await pause(Math.max(retryAfter, delay * (0.5 + Math.random())), signal)
       delay = Math.min(delay * 2, 30000)
     }
   }

@@ -53,7 +53,6 @@ export default function Investigation({ session, leave }: { session: Session; le
         const deadline = event.deadline_at ? Date.parse(event.deadline_at) : null
         const snapshotDeadline = deadlines.length ? Math.min(...deadlines) : null
         if (!current || event.revision === null
-          || (current.phase === 'lobby' && event.kind === 'sync')
           || (event.revision !== null && event.revision > current.revision)
           || (event.revision === current.revision && deadline !== snapshotDeadline)) {
           void client.invalidateQueries({ queryKey: key })

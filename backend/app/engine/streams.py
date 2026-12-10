@@ -6,12 +6,14 @@ from typing import Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, Request
+from sqlalchemy import func, select
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 from starlette.responses import StreamingResponse
 
 from app.api.game import Bearer, team_snapshot
 from app.engine.errors import GameError, forbidden
+from app.models import Progress
 from app.schemas.game import StreamEvent
 from app.services.limits import client_ip, limit
 from app.services.rankings import board_allowed, visibility
@@ -77,19 +79,51 @@ def authorize(request, bearer, audience):
 
 
 def sync_state(request, bearer, audience):
-    if audience != "team":
-        _, _, revision = authorize(request, bearer, audience)
-        return revision, None
-    _, state = team_snapshot(request, bearer)
-    running = (
-        timer.deadline_at
-        for timer in (
-            state.round_timer,
-            state.question.timer if state.question else None,
+    with open_db(request) as db:
+        event = current_event(db, request)
+        active = identity(db, event, bearer)
+        if audience == "team":
+            if active.role != "team":
+                raise forbidden()
+            team = active.actor
+            step_deadline = db.scalar(
+                select(func.min(Progress.step_deadline)).where(
+                    Progress.team_id == team.id,
+                    Progress.step_deadline.is_not(None),
+                )
+            )
+            deadlines = [
+                deadline
+                for deadline in (team.round_deadline, step_deadline)
+                if deadline is not None
+            ]
+            revision = team.revision
+            deadline = min(deadlines, default=None)
+        else:
+            if audience == "admin" and active.role != "organiser":
+                raise forbidden()
+            if audience == "board" and not board_allowed(
+                active.role,
+                visibility(db, event),
+                event.finalized_at is not None,
+            ):
+                raise forbidden()
+            revision, deadline = event.organiser_revision, None
+
+    # Timer transitions remain authoritative and transactional. Full team state
+    # is projected only when a server-controlled deadline actually expires.
+    if audience == "team" and deadline is not None and deadline <= now_utc():
+        _, state = team_snapshot(request, bearer)
+        running = (
+            timer.deadline_at
+            for timer in (
+                state.round_timer,
+                state.question.timer if state.question else None,
+            )
+            if timer is not None and timer.status == "running"
         )
-        if timer is not None and timer.status == "running"
-    )
-    return state.revision, min(running, default=None)
+        return state.revision, min(running, default=None)
+    return revision, deadline
 
 
 def frame(audience, kind, revision, deadline_at: datetime | None):
@@ -142,20 +176,29 @@ async def stream_frames(request, bearer, sub, revision, deadline, expires_at):
                 continue
         if now_utc() >= expires_at:
             break
-        previous = revision
-        try:
-            revision, deadline = await run_in_threadpool(
-                sync_state, request, bearer, audience
-            )
-        except GameError as exc:
-            if exc.status not in {401, 403}:
-                return
-            break
-        if sub.revoked:
-            break
-        if previous != revision:
-            yield frame(audience, changed[audience], revision, deadline)
-        if loop.time() >= next_heartbeat:
+        heartbeat_due = loop.time() >= next_heartbeat
+        deadline_due = (
+            audience == "team" and deadline is not None and now_utc() >= deadline
+        )
+        if (audience == "board" and heartbeat_due) or deadline_due:
+            # Updates arrive through the bounded event hub. The board alone is
+            # re-authorized on heartbeats so a visibility change cannot leave
+            # a protected leaderboard stream alive indefinitely. Participant
+            # timer deadlines trigger a single reconciliation query below.
+            previous = revision
+            try:
+                revision, deadline = await run_in_threadpool(
+                    sync_state, request, bearer, audience
+                )
+            except GameError as exc:
+                if exc.status not in {401, 403}:
+                    return
+                break
+            if sub.revoked:
+                break
+            if previous != revision:
+                yield frame(audience, changed[audience], revision, deadline)
+        if heartbeat_due or deadline_due:
             yield ": heartbeat\n\n"
             yield frame(audience, "sync", revision, deadline)
             next_heartbeat = loop.time() + heartbeat

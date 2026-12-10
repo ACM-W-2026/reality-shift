@@ -1,4 +1,5 @@
 from alembic import context
+from sqlalchemy import text
 
 from app.core.db import build_engine
 from app.core.settings import Settings
@@ -15,9 +16,11 @@ if context.is_offline_mode():
     with context.begin_transaction():
         context.run_migrations()
 else:
-    engine = build_engine(settings)
+    engine = build_engine(settings, migration=True)
     try:
-        with engine.connect() as connection:
+        with engine.begin() as connection:
+            # Serialize deploy and operator runs against the same database.
+            connection.execute(text("SELECT pg_advisory_xact_lock(626615760375358172)"))
             context.configure(connection=connection, target_metadata=Event.metadata)
             with context.begin_transaction():
                 context.run_migrations()
