@@ -1,23 +1,23 @@
-# Round 3 implementation status
+# Round 3 integration
 
-This branch is work in progress and does not implement Round 3 gameplay. The
-standalone Deep Dive rules module is not registered with the engine. Do not
-use it as a production evaluator or merge this branch as a finished feature.
+Deep Dive uses four server-timed steps and scores from persisted raw depth.
+Unlisted entries receive two provisional depth points. A review replaces that
+credit with the selected tier or removes it. The existing review deltas
+support signed corrections, so no migration is needed.
 
-The inspected image package identifies itself as a first-pass draft and omits
-calibration artwork and restored origin panels. Its private provenance and
-mask material must remain outside Git and the frontend build. Confirm the
-final private release and asset mapping with the content owner.
+The event policy's optional `deep_dive_scoring` setting controls rounding
+(`half_up` or `half_even`) and whether unlisted and reviewed credit contributes
+to puzzle points (`reconcile` or `exclude_from_score`). Existing event policies
+default to half-up and reconciliation. The organiser still needs to confirm
+these settings for the live event. The event's existing timeout and assistance
+policy controls deductions and credit caps.
 
-The current review adapter prevents referral components from being awarded on
-submission. Organiser approval adds a fixed component and depth; rejection
-adds nothing. Implementing provisional raw credit requires a coordinated,
-transactional engine/operations change to replace that credit exactly once and
-recompute the capped score from total raw depth, including after recovery.
+Image Forensics unlocks `lab-controls` at calibration and `lab-views` at
+comparison. The origin marker uses existing solve/recovery evidence. The
+localisation mask is verified and decoded once when loading the assigned pack.
+Terminal state uses the manifest's `origin_node_id` and `record_ids` and
+preserves the submitted report and private provenance for Round 4.
 
-Remaining work includes both evaluators and their public projections, timed
-question progression and review reconciliation, the image workspace and
-private mask validation, protected asset delivery, provenance and Round 4
-handoffs, recovery, private pack integration and end-to-end verification.
-The score helper uses nonnegative integer half-up rounding pending organiser
-confirmation of the event-wide rounding policy.
+The recovery hook matches Workstream 09's
+`recover_state(context, fallback, *, timed_out)` contract. Integrate the
+equivalent engine hook once when combining the branches.

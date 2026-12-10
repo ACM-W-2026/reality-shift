@@ -203,6 +203,10 @@ def load_pack(
         for asset in manifest.assets.values():
             if asset_digest(content.asset_path(asset)) != asset.sha256:
                 raise ValueError("Asset checksum verification failed")
+        for evaluator in evaluators.values():
+            prepare = getattr(evaluator, "prepare_content", None)
+            if prepare is not None:
+                prepare(content)
         fingerprint[set_id] = {
             "manifest": manifest.model_dump(mode="json"),
             "public": content.public,

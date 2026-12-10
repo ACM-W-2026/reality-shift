@@ -16,6 +16,11 @@ export default function Investigation({ session, leave }: { session: Session; le
   const [key] = useState(() => ['team-state', crypto.randomUUID()] as const)
   const pending = useRef<{ signature: string; body: Mutation } | undefined>(undefined)
   const inFlight = useRef(false)
+  const assets = useRef(new Map<string, Promise<Blob>>())
+  useEffect(() => {
+    const cache = assets.current
+    return () => cache.clear()
+  }, [session.access_token])
   const client = useQueryClient()
   const token = session.access_token
   const revoked = useCallback(() => {
@@ -62,6 +67,16 @@ export default function Investigation({ session, leave }: { session: Session; le
     })
     return stop
   }, [token, key, client, revoked])
+
+  const timer = query.data?.question?.timer
+  const timerOffset = streamOffset ?? (query.data ? Date.parse(query.data.server_time) - query.dataUpdatedAt : 0)
+  const refetch = query.refetch
+  useEffect(() => {
+    if (timer?.status !== 'running' || !timer.deadline_at) return
+    const delay = Date.parse(timer.deadline_at) - (localTime() + timerOffset)
+    const refresh = window.setTimeout(() => void refetch(), Math.max(0, delay) + 150)
+    return () => window.clearTimeout(refresh)
+  }, [timer?.deadline_at, timer?.status, timerOffset, refetch])
 
   const state = query.data
   if (!state) return <main className="loading">
@@ -113,8 +128,15 @@ export default function Investigation({ session, leave }: { session: Session; le
       return mutate<SubmissionResult>(`/api/v1/puzzles/${question.puzzle_id}/submissions`, { step_id: question.step_id, answer })
     }}
     onAsset={async id => {
-      try { return await fetchEvidence(id, token) }
+      const cache = assets.current
+      let download = cache.get(id)
+      if (!download) {
+        download = fetchEvidence(id, token)
+        cache.set(id, download)
+      }
+      try { return await download }
       catch (error) {
+        if (cache.get(id) === download) cache.delete(id)
         if (error instanceof ApiError && error.status === 401) revoked()
         throw error
       }

@@ -30,3 +30,105 @@ def test_normalized_one_includes_last_pixel():
 def test_invalid_coordinates_rejected(rect):
     with pytest.raises(ValueError):
         evaluate_regions([rect], mask(), 100, 100)
+
+
+def test_intermediate_assets_are_gated_and_set_scoped(
+    client, login, provision, command_body
+):
+    from operations.test_operations import apply, ok
+
+    from app.evaluators.image_forensics import ImageForensics
+    from app.services.content import EvidenceSpec
+
+    admin = login(provision(role="organiser")[1], "organiser")
+    pack = client.app.app.app.app.state.pack
+    pack.evaluators["image-forensics"] = ImageForensics()
+    asset_ids = ("test-calibration", "test-comparison")
+    for set_id in ("A", "B"):
+        content = pack.sets[set_id]
+        content.public["image-forensics"] = {
+            "instructions": "Synthetic lab",
+            "calibration_samples": [],
+            "calibration_canvas": {},
+            "images": [],
+            "canvas": {},
+        }
+        content.private["image-forensics"] = {
+            "calibration_answer_key": {},
+            "provenance": {"round2_current_game_hash_fragment": "fake"},
+        }
+        for gate, asset_id in zip(
+            ("lab-controls", "lab-views"), asset_ids, strict=True
+        ):
+            assigned_id = f"{asset_id}-{set_id.lower()}"
+            content.manifest.assets[assigned_id] = content.manifest.assets[
+                "synthetic-briefing"
+            ]
+            content.manifest.evidence[gate] = EvidenceSpec(
+                title=gate, summary="Synthetic", asset_ids=[assigned_id]
+            )
+    team_id, credentials = provision("A")
+    team = login(credentials)
+    apply(
+        client,
+        admin,
+        command_body,
+        "unlock_round",
+        team_id,
+        round_id="r2",
+        choice="original",
+    )
+    apply(
+        client,
+        admin,
+        command_body,
+        "unlock_round",
+        team_id,
+        round_id="r3",
+        choice="isolate",
+    )
+    route = "/api/v1/puzzles"
+    state = ok(client.get("/api/v1/state", headers=team))
+    state = ok(
+        client.post(
+            f"{route}/deep-dive/start",
+            headers=team,
+            json=command_body(state["revision"]),
+        )
+    )
+    state = ok(
+        client.post(
+            f"{route}/deep-dive/assistance",
+            headers=team,
+            json=command_body(state["revision"]),
+        )
+    )["state"]
+
+    def asset(asset_id):
+        return client.get(f"/api/v1/evidence/assets/{asset_id}/grant", headers=team)
+
+    assert asset("test-calibration-a").status_code == 404
+    state = ok(
+        client.post(
+            f"{route}/image-forensics/start",
+            headers=team,
+            json=command_body(state["revision"]),
+        )
+    )
+    grant = ok(asset("test-calibration-a"))
+    assert client.get(grant["url"], headers=team).status_code == 200
+    assert asset("test-calibration-b").status_code == 404
+    assert asset("test-comparison-a").status_code == 404
+    result = ok(
+        client.post(
+            f"{route}/image-forensics/submissions",
+            headers=team,
+            json=command_body(
+                state["revision"],
+                step_id="calibration",
+                answer={"matches": {}, "credential": "wrong"},
+            ),
+        )
+    )
+    assert result["state"]["question"]["step_id"] == "compare-localize"
+    assert asset("test-comparison-a").status_code == 200

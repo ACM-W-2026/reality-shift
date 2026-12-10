@@ -88,3 +88,63 @@ def evaluate_regions(
         and hits / selected >= min_precision
     )
     return LocalizationResult(hits, selected, mask_size, passed)
+
+
+def decode_mask(data, width, height, threshold):
+    """Decode the release's 8-bit grayscale PNG into sparse runs at startup."""
+    import struct
+    import zlib
+
+    if data[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">IIBBBBB", data[16:29]) != (
+        width,
+        height,
+        8,
+        0,
+        0,
+        0,
+        0,
+    ):
+        raise ValueError("Unexpected private mask format")
+    chunks = []
+    offset = 8
+    while offset + 12 <= len(data):
+        size, tag = struct.unpack_from(">I4s", data, offset)
+        if tag == b"IDAT":
+            chunks.append(data[offset + 8 : offset + 8 + size])
+        offset += size + 12
+    expected = (width + 1) * height
+    decoder = zlib.decompressobj()
+    raw = decoder.decompress(b"".join(chunks), expected + 1)
+    if len(raw) != expected or not decoder.eof:
+        raise ValueError("Unexpected private mask size")
+    previous = bytearray(width)
+    rows = []
+    for y in range(height):
+        start = y * (width + 1)
+        mode = raw[start]
+        row = bytearray(raw[start + 1 : start + 1 + width])
+        if mode > 4:
+            raise ValueError("Invalid PNG filter")
+        for x, value in enumerate(row):
+            left = row[x - 1] if x else 0
+            up = previous[x]
+            diagonal = previous[x - 1] if x else 0
+            if mode == 4:
+                estimate = left + up - diagonal
+                predictor = min((left, up, diagonal), key=lambda n: abs(estimate - n))
+            else:
+                predictor = (0, left, up, (left + up) // 2)[mode]
+            row[x] = (value + predictor) & 255
+        runs = []
+        start = None
+        for x, value in enumerate(row):
+            if value >= threshold and start is None:
+                start = x
+            elif value < threshold and start is not None:
+                runs.append((start, x))
+                start = None
+        if start is not None:
+            runs.append((start, width))
+        rows.append(runs)
+        previous = row
+    return rows

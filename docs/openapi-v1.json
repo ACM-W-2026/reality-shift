@@ -286,6 +286,31 @@
         "title": "DecisionRequest",
         "type": "object"
       },
+      "DeepDiveScoring": {
+        "additionalProperties": false,
+        "properties": {
+          "rounding": {
+            "default": "half_up",
+            "enum": [
+              "half_up",
+              "half_even"
+            ],
+            "title": "Rounding",
+            "type": "string"
+          },
+          "unlisted": {
+            "default": "reconcile",
+            "enum": [
+              "reconcile",
+              "exclude_from_score"
+            ],
+            "title": "Unlisted",
+            "type": "string"
+          }
+        },
+        "title": "DeepDiveScoring",
+        "type": "object"
+      },
       "ErrorDetail": {
         "properties": {
           "code": {
@@ -368,6 +393,9 @@
       "EventPolicy": {
         "additionalProperties": false,
         "properties": {
+          "deep_dive_scoring": {
+            "$ref": "#/components/schemas/DeepDiveScoring"
+          },
           "leaderboard_visibility": {
             "enum": [
               "hidden",
