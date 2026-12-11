@@ -6,3 +6,10 @@
 @media(min-width:1000px){.scene:has(.game-layout) .round-header{padding:5px 8px}.scene:has(.game-layout) .hud{padding:6px 12px}.scene:has(.game-layout) .demo-puzzle .word-grid{width:min(100%,210px);gap:3px}.scene:has(.game-layout) .demo-puzzle{gap:5px}.scene:has(.game-layout) .panel{padding:10px}.scene:has(.game-layout) .mission-footer{padding:7px 12px}.scene:has(.game-layout) .workspace-grid.journal-open{grid-template-columns:minmax(125px,15%) minmax(0,1fr) minmax(155px,19%)}}
 @media(max-width:700px){.scene:has(.game-layout) .panel{padding:10px}.scene:has(.game-layout) .virtual-keys button{min-width:0;padding:4px 5px}.scene:has(.game-layout) .workspace-grid{gap:8px}.scene:has(.game-layout) .puzzle-workspace:after,.scene:has(.game-layout) .journal:after{animation-duration:9s}}
 @media(prefers-reduced-motion:reduce){.scene:has(.game-layout) .panel:after,.column-flow,.loom-drop,.typing-caret{animation:none!important}}.motion-paused .panel:after,.motion-paused .loom-drop,.motion-paused .column-flow{animation-play-state:paused!important}
+
+/* Keep the timer visible when the puzzle workspace scrolls with the page. */
+.scene:has(.game-layout) .hud {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+}
