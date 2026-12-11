@@ -2,3 +2,14 @@
 .r4-network fieldset { display: grid; gap: 1rem; border: 1px solid currentColor; padding: 1rem; }
 .r4-edges { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem; }
 .r4-edges label { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.r4-network fieldset { min-width: 0; }
+.r4-edges { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.r4-edges label { justify-content: flex-start; flex-wrap: wrap; gap: .4rem .75rem; padding: .65rem; border: 1px solid #ffffff36; }
+.r4-edges small { display: block; margin-top: .2rem; }
+.r4-distance-table { overflow-x: auto; max-width: 100%; }
+.r4-distance-table table { width: 100%; border-collapse: collapse; }
+.r4-distance-table th, .r4-distance-table td { padding: .45rem; text-align: left; border-bottom: 1px solid #ffffff36; }
+.r4-distance-table input { width: 6rem; }
+.digital-records { display: grid; gap: .5rem; padding: 0; list-style: none; }
+.digital-records li { padding: .65rem; border: 1px solid #ffffff36; overflow-wrap: anywhere; }
+.digital-records p { margin: .25rem 0 0; }
