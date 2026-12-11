@@ -258,7 +258,7 @@ def rehearsal_pack():
     for puzzle in ("connections", "metadata-trail"):
         policy.puzzles[puzzle] = policy.puzzles[puzzle].model_copy(
             update={
-                "attempt_limit": None,
+                "attempt_limit": 4 if puzzle == "connections" else None,
                 "hint_costs": [1, 1] if puzzle == "connections" else [],
                 "assistance_penalty": 0,
             },
@@ -291,9 +291,10 @@ def provision_round_two(db, event, set_id="A"):
     return team, code
 
 
+@pytest.mark.parametrize("set_id,hour", [("A", 3), ("B", 7), ("C", 11)])
 @pytest.mark.parametrize("recovery", ["assisted", "timed_out"])
 def test_http_round_two_replay_and_recovery(
-    database, command_body, monkeypatch, recovery
+    database, command_body, monkeypatch, recovery, set_id, hour
 ):
     from datetime import timedelta
     from uuid import uuid4
@@ -313,7 +314,7 @@ def test_http_round_two_replay_and_recovery(
     with Session(engine) as db, db.begin():
         event = start_event(db, slug, policy, pack)
         event.opened_at = event.started_at
-        team, code = provision_round_two(db, event)
+        team, code = provision_round_two(db, event, set_id)
         team_id = team.id
 
     monkeypatch.setattr(main, "load_pack", lambda *_args, **_kwargs: pack)
@@ -340,7 +341,7 @@ def test_http_round_two_replay_and_recovery(
         body = command_body(
             state["revision"],
             step_id="group",
-            answer={"tiles": connection_context("A").private["groups"][0]["tiles"]},
+            answer={"tiles": connection_context(set_id).private["groups"][0]["tiles"]},
         )
         result = post("connections/submissions", body)
         assert result["points_delta"] == 3
@@ -351,7 +352,7 @@ def test_http_round_two_replay_and_recovery(
         )
 
         if recovery == "assisted":
-            groups = connection_context("A").private["groups"]
+            groups = connection_context(set_id).private["groups"]
             assert get()["question"]["payload"]["mistakes_remaining"] == 4
             hint_body = command_body(get()["revision"])
             hint = post("connections/hints", hint_body)
@@ -381,7 +382,7 @@ def test_http_round_two_replay_and_recovery(
             state = post("metadata-trail/start", command_body(get()["revision"]))
             assert state["question"]["payload"]["presentation"] == "divergent"
             answer = {
-                "lock_time_utc": "03:30",
+                "lock_time_utc": f"{hour:02}:30",
                 "suspect_file": "fixture-6.txt",
                 "backup_file": "fixture-5.txt",
                 "account_id": "TEST-6",
@@ -415,4 +416,4 @@ def test_http_round_two_replay_and_recovery(
         provenance = db.get(Progress, (team_id, "metadata-trail"))
         assert provenance.status == ("solved" if recovery == "assisted" else recovery)
         assert provenance.step_state["current_hash"] == "1234"
-        assert provenance.step_state["modified_utc"].startswith("2031-03-04T03:40")
+        assert provenance.step_state["modified_utc"].startswith(f"2031-03-04T{hour:02}:40")
