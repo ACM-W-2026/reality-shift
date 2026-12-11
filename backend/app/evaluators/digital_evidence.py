@@ -71,6 +71,8 @@ class Key(Input):
     origin: Text
 
 
+DURATION_SECONDS = 120
+
 ANSWERS = dict(
     zip(
         STEPS,
@@ -183,5 +185,8 @@ def evaluate(context, step, answer, handoff):
     feedback = {"message": "Response recorded.", "credit": sum(credit.values())}
     state["previous"] = feedback
     return Evaluation(
-        "pass", feedback, credit, next_step=Step(STEPS[STEPS.index(step) + 1], state)
+        "pass",
+        feedback,
+        credit,
+        next_step=Step(STEPS[STEPS.index(step) + 1], state, keep_deadline=True),
     )

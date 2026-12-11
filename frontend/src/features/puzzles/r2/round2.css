@@ -160,3 +160,20 @@
     padding-block: 0.8rem;
   }
 }
+
+.round-two .tile-grid button[aria-pressed="true"] {
+  background: #b8eff7;
+  color: #102532;
+  border: 2px solid #70eaff;
+}
+
+.r2-tile-check {
+  display: inline-block;
+  width: 1.15em;
+  font-weight: 900;
+}
+
+.round-two .tile-grid button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}

@@ -148,7 +148,10 @@ class ImageForensics:
 
     def start(self, context):
         if "digital_evidence" in context.public:
-            return Step(digital_evidence.STEPS[0])
+            return Step(
+                digital_evidence.STEPS[0],
+                duration_seconds=digital_evidence.DURATION_SECONDS,
+            )
         return Step(STAGES[0])
 
     def project(self, context, step_id):

@@ -165,7 +165,7 @@ class Dijkstra:
         return fallback
 
     def start(self, context: Context):
-        source = context.prior_states["access-network"]["selected_source"]
+        source = context.private["source"]
         edges = graph(context)
         if {key(e) for e in edges} != {
             key(e) for e in parse_edges(context.private["graph"])
@@ -236,6 +236,7 @@ class Dijkstra:
             )
             return Evaluation(
                 "pass",
+                {"message": "Source settled and neighbouring distances updated."},
                 components={"initialization": 1},
                 next_step=Step("settle-1", state),
             )

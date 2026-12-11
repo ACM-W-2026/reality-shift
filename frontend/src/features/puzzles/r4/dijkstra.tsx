@@ -19,7 +19,16 @@ export default function Dijkstra({ question, progress, submit }: PuzzleProps) {
   const [message, setMessage] = useState('')
   const data: unknown = question.payload
   if (!isData(data)) return <p role="alert">Route calculation unavailable.</p>
-  const table = () => ({ distances: Object.fromEntries(data.nodes.map(n => [n, distances[n] === '' || distances[n] == null ? null : Number(distances[n])])), predecessors: Object.fromEntries(data.nodes.map(n => [n, predecessors[n] || null])) })
+  const initializing = data.step === 'initialize'
+  const relaxing = data.step.startsWith('relaxation-')
+  const settling = data.step.startsWith('settle-')
+  const final = data.step === 'final-route'
+  const distanceInput = (n: string) => distances[n] ?? (data.distances?.[n]?.toString() ?? '')
+  const predecessorInput = (n: string) => predecessors[n] ?? data.predecessors?.[n] ?? ''
+  const table = () => ({
+    distances: Object.fromEntries(data.nodes.map(n => [n, distanceInput(n) === '' ? null : Number(distanceInput(n))])),
+    predecessors: Object.fromEntries(data.nodes.map(n => [n, predecessorInput(n) || null])),
+  })
   async function send(event: FormEvent) {
     event.preventDefault()
     if (!isData(data) || busy) return
@@ -35,19 +44,43 @@ export default function Dijkstra({ question, progress, submit }: PuzzleProps) {
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Submission interrupted.') }
     finally { setBusy(false) }
   }
-  const editing = data.step === 'initialize' || data.step.startsWith('relaxation-') || data.step === 'final-route'
+  const title = initializing ? 'Initialize distances' : relaxing ? 'Update neighbouring nodes' : settling ? 'Settle the next node' : 'File the shortest route'
   return <section className="r4-network" aria-label="Dijkstra calculation">
-    <h2>Dijkstra step-through</h2><p>Source {data.source} · Destination {data.destination} · Mistakes {data.mistakes}/3</p>
-    <p>Settle the lowest distance first; break ties alphabetically. Equal candidates keep the existing predecessor.</p>
-    <details><summary>Restored network</summary><ul>{data.edges.map(e => <li key={`${e.from}-${e.to}`}>{e.from} — {e.to}: {e.weight}</li>)}</ul></details>
-    {data.settled && <p>Settled: {data.settled.join(', ') || 'None'}</p>}
-    {data.calculations && <ul>{data.calculations.map(c => <li key={c.node}>To {c.node}: candidate {c.candidate} (edge weight {c.weight})</li>)}</ul>}
-    <form onSubmit={event => void send(event)}><fieldset disabled={busy || progress.status !== 'active'}><legend>{data.step}</legend>
-      <div className="r4-distance-table" role="region" aria-label="Distances and predecessors" tabIndex={0}><table><thead><tr><th>Node</th><th>Current distance</th><th>Current predecessor</th>{editing && <><th>Your distance</th><th>Your predecessor</th></>}</tr></thead><tbody>
-        {data.nodes.map(n => <tr key={n}><th scope="row">{n}</th><td>{data.distances?.[n] ?? '∞'}</td><td>{data.predecessors?.[n] ?? '—'}</td>{editing && <><td><input type="number" min="0" aria-label={`${n} distance, blank for infinity`} value={distances[n] ?? ''} onChange={e => setDistances({ ...distances, [n]: e.target.value })} /></td><td><select aria-label={`${n} predecessor`} value={predecessors[n] ?? ''} onChange={e => setPredecessors({ ...predecessors, [n]: e.target.value })}><option value="">None</option>{data.nodes.map(x => <option key={x}>{x}</option>)}</select></td></>}</tr>)}
-      </tbody></table></div>
-      {data.step.startsWith('settle-') && <label>Next node <select required value={node} onChange={e => setNode(e.target.value)}><option value="">Choose</option>{data.nodes.filter(n => !data.settled?.includes(n)).map(n => <option key={n}>{n}</option>)}</select></label>}
-      {data.step === 'final-route' && <><label>Route (nodes separated by spaces) <input required value={route} onChange={e => setRoute(e.target.value)} /></label><label>Total cost <input required type="number" min="0" value={cost} onChange={e => setCost(e.target.value)} /></label></>}
-    </fieldset><button className="primary" disabled={busy || progress.status !== 'active'}>Submit step</button></form><p role="status">{message}</p>
+    <header><h2>Dijkstra step-through</h2><p>Source {data.source} · Destination {data.destination} · Mistakes {data.mistakes}/3</p></header>
+    <details className="r4-card" open={initializing}>
+      <summary>Restored network · {data.edges.length} weighted connections</summary>
+      <ul className="r4-graph">{data.edges.map(e => <li key={`${e.from}-${e.to}`}><span>{e.from} ↔ {e.to}</span><strong>{e.weight}</strong></li>)}</ul>
+    </details>
+    {data.settled && <p>Settled nodes: {data.settled.join(' → ') || 'None'}</p>}
+    <form onSubmit={event => void send(event)}>
+      <fieldset data-step={data.step} disabled={busy || progress.status !== 'active'}>
+        <legend>{title}</legend>
+        {initializing && <p>Enter 0 for the source. Leave all other distances blank for infinity. Set all predecessors to None. A correct submission settles the source and updates its neighbours automatically.</p>}
+        {settling && <p>Choose the unsettled node with the lowest current distance. Break ties alphabetically.</p>}
+        {relaxing && <>
+          <p>Update distances and predecessors using the candidate distances below. Keep the current distance and predecessor when the candidate is equal or longer.</p>
+          <ul className="r4-graph">{data.calculations?.map(c => <li key={c.node}><span>Node {c.node} · Edge {c.weight}</span><strong>Candidate {c.candidate}</strong></li>)}</ul>
+        </>}
+        {final && <p>Trace the predecessors from {data.destination} back to {data.source}. Enter the route from source to destination and its total weight. Confirm every predecessor in the table.</p>}
+        <table className="r4-distance-table">
+          <thead><tr><th scope="col">Node</th>{!initializing && <th scope="col">Current<br />distance / predecessor</th>}
+            {(initializing || relaxing) && <th scope="col">Your distance</th>}
+            {!settling && <th scope="col">Your predecessor</th>}</tr></thead>
+          <tbody>{data.nodes.map(n => <tr key={n}>
+            <th scope="row">{n}</th>
+            {!initializing && <td className="r4-current">{data.distances?.[n] ?? '∞'} <small> / {data.predecessors?.[n] ?? 'None'}</small></td>}
+            {(initializing || relaxing) && <td><input type="number" min="0" max="100000" placeholder="∞" aria-label={`${n} distance, blank for infinity`} value={distanceInput(n)} onChange={e => setDistances({ ...distances, [n]: e.target.value })} /></td>}
+            {!settling && <td><select aria-label={`${n} predecessor`} value={predecessorInput(n)} onChange={e => setPredecessors({ ...predecessors, [n]: e.target.value })}><option value="">None</option>{data.nodes.map(x => <option key={x}>{x}</option>)}</select></td>}
+          </tr>)}</tbody>
+        </table>
+        {settling && <label className="r4-field">Next node <select required value={node} onChange={e => setNode(e.target.value)}><option value="">Choose</option>{data.nodes.filter(n => !data.settled?.includes(n)).map(n => <option key={n}>{n}</option>)}</select></label>}
+        {final && <>
+          <label className="r4-field">Route (nodes separated by spaces)<input required value={route} onChange={e => setRoute(e.target.value)} /></label>
+          <label className="r4-field">Total cost<input required type="number" min="0" max="100000" value={cost} onChange={e => setCost(e.target.value)} /></label>
+        </>}
+      </fieldset>
+      <button className="primary" disabled={busy || progress.status !== 'active'}>{title}</button>
+    </form>
+    <p role="status">{message}</p>
   </section>
 }

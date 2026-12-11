@@ -1,7 +1,7 @@
 """Final evidence selection, accusation, and original codeword."""
 
-from datetime import datetime
-from typing import Annotated
+from datetime import date, datetime
+from typing import Annotated, Literal
 
 from pydantic import Field
 
@@ -21,6 +21,17 @@ class Accusation(Input):
 
 class Codeword(Input):
     codeword: Annotated[str, Field(min_length=1, max_length=64)]
+
+
+class ControlRecord(Input):
+    controller: Identifier
+    authority: Literal["Archive write", "Read only"]
+    valid_from_utc: date
+    valid_through_utc: date
+
+
+def normalized_name(value):
+    return " ".join(value.casefold().split())
 
 
 class EvidenceSeal:
@@ -48,6 +59,59 @@ class EvidenceSeal:
                 or not isinstance(card["content"], dict)
             ):
                 raise ValueError("Invalid participant-facing card")
+        self.validate_control_history(cards, private)
+
+    def validate_control_history(self, cards, private):
+        histories = [
+            card["content"] for card in cards if "control_history" in card["content"]
+        ]
+        if not histories:
+            return
+        if len(histories) != 1:
+            raise ValueError("Expected one account control history")
+        history = histories[0]
+        registry = private["registry"]
+        incident = datetime.fromisoformat(registry["audit_record"]["modified_utc"])
+        records = [
+            ControlRecord.model_validate(entry) for entry in history["control_history"]
+        ]
+        names = {normalized_name(record.controller) for record in records}
+        expected = normalized_name(private["culprit"])
+        if (
+            history["access_account_id"] != registry["account_id"]
+            or history["registered_organisation"] != registry["registered_organisation"]
+            or datetime.fromisoformat(history["incident_timestamp_utc"]) != incident
+            or len(records) != len(names)
+            or len(records) < 3
+            or any(
+                record.valid_from_utc > record.valid_through_utc for record in records
+            )
+            or [
+                normalized_name(record.controller)
+                for record in records
+                if record.authority == "Archive write"
+                and record.valid_from_utc <= incident.date() <= record.valid_through_utc
+            ]
+            != [expected]
+            or any(
+                normalized_name(alias) in names - {expected}
+                for alias in private.get("culprit_aliases", [])
+            )
+        ):
+            raise ValueError(
+                "Control history must establish one authorised controller at the incident"
+            )
+
+    def suspects(self, public):
+        names = public.get("suspects", [])
+        for card in public["cards"]:
+            if "control_history" in card["content"]:
+                names = [
+                    record["controller"]
+                    for record in card["content"]["control_history"]
+                ]
+                break
+        return sorted(names, key=str.casefold)
 
     def validate_links(self, content):
         image = content.private["image-forensics"]
@@ -163,6 +227,9 @@ class EvidenceSeal:
                     self.public_card(context, card) for card in context.public["cards"]
                 ],
                 "selected_card_ids": context.step_state.get("selected_card_ids", []),
+                "suspects": self.suspects(context.public)
+                if step_id == "accusation"
+                else [],
             },
         )
 
@@ -194,10 +261,13 @@ class EvidenceSeal:
             )
         if step_id == "accusation":
             state["accusation"] = answer.culprit
-            state["accusation_correct"] = (
-                answer.culprit.strip().casefold()
-                == context.private["culprit"].strip().casefold()
-            )
+            state["accusation_correct"] = normalized_name(answer.culprit) in {
+                normalized_name(name)
+                for name in (
+                    context.private["culprit"],
+                    *context.private.get("culprit_aliases", []),
+                )
+            }
             components = {"accusation": 3} if state["accusation_correct"] else {}
             return Evaluation(
                 "pass",

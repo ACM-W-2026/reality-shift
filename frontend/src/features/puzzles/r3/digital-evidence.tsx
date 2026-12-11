@@ -14,6 +14,24 @@ type Records = {
   previous?: { message: string; credit: number }
 }
 
+function Choice({ name, label, choices }: { name: string; label: string; choices: Record<string, string> }) {
+  const [value, setValue] = useState('')
+  return <div className="r4-field">
+    <label htmlFor={`digital-${name}`}>{label}</label>
+    <select id={`digital-${name}`} name={name} required value={value} onChange={event => setValue(event.target.value)}>
+      <option value="">Choose</option>
+      {Object.entries(choices).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+    </select>
+    {Object.values(choices).some(text => text.length > 38) && <>
+      {value && <p className="digital-selected">{choices[value]}</p>}
+      <details>
+        <summary>Read full options</summary>
+        <ul className="r4-record-list">{Object.values(choices).map(text => <li key={text}>{text}</li>)}</ul>
+      </details>
+    </>}
+  </div>
+}
+
 export default function DigitalEvidence({ question, progress, submit }: PuzzleProps) {
   const records = question.payload as unknown as Records
   const [busy, setBusy] = useState(false)
@@ -21,14 +39,6 @@ export default function DigitalEvidence({ question, progress, submit }: PuzzlePr
   const step = question.step_id
   const selected = records.assets.find(asset => asset.id === records.selected_asset)
   const options = (values: string[]) => Object.fromEntries(values.map(value => [value, value]))
-  function choice(name: string, label: string, choices: Record<string, string>) {
-    return <label>{label}
-      <select name={name} required defaultValue="">
-        <option value="">Choose</option>
-        {Object.entries(choices).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-      </select>
-    </label>
-  }
   async function file(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || progress.status !== 'active') return
@@ -43,7 +53,7 @@ export default function DigitalEvidence({ question, progress, submit }: PuzzlePr
       setBusy(false)
     }
   }
-  return <section className="r4-network" aria-label="Digital evidence investigation">
+  return <section className="r4-network digital-investigation" aria-label="Digital evidence investigation">
     <h2>Digital evidence investigation</h2>
     {records.previous && <p role="status">{records.previous.message} {records.previous.credit} points earned.</p>}
     <form onSubmit={event => void file(event)}>
@@ -54,12 +64,12 @@ export default function DigitalEvidence({ question, progress, submit }: PuzzlePr
             <strong>{asset.id}</strong> {asset.description}<p>{asset.examination}</p>
           </li>)}
         </ul>}
-        {step === 'digital-asset' && choice('asset_id', 'Which asset shows a local alteration?', options(records.assets.map(asset => asset.id)))}
+        {step === 'digital-asset' && <Choice name="asset_id" label="Which asset shows a local alteration?" choices={options(records.assets.map(asset => asset.id))} />}
         {step === 'digital-findings' && <>
           {selected && <p>Asset you selected: {selected.id}. Use the examination records to check your interpretation.</p>}
-          {choice('manipulation', 'Likely modification', records.manipulation_options)}
-          {choice('component', 'Duplicated component', options(records.components))}
-          {choice('observation', 'Supporting observation', records.observation_options)}
+          <Choice name="manipulation" label="Likely modification" choices={records.manipulation_options} />
+          <Choice name="component" label="Duplicated component" choices={options(records.components)} />
+          <Choice name="observation" label="Supporting observation" choices={records.observation_options} />
         </>}
         {step === 'digital-provenance' && <>
           <p>Compare the records with the file, account, and current game hash from Round 2.</p>
@@ -71,9 +81,9 @@ export default function DigitalEvidence({ question, progress, submit }: PuzzlePr
               <p>Current game hash {record.current_hash} · {record.modified_utc}</p>
             </li>)}
           </ul>
-          {choice('filename', 'Source filename', options(records.provenance.map(record => record.filename)))}
-          {choice('account', 'Modifying account', options(records.provenance.map(record => record.account)))}
-          {choice('current_hash', 'Current game hash fragment', options(records.provenance.map(record => record.current_hash)))}
+          <Choice name="filename" label="Source filename" choices={options(records.provenance.map(record => record.filename))} />
+          <Choice name="account" label="Modifying account" choices={options(records.provenance.map(record => record.account))} />
+          <Choice name="current_hash" label="Current game hash fragment" choices={options(records.provenance.map(record => record.current_hash))} />
         </>}
         {step === 'digital-origin' && <>
           <p>Which node logged the initial session, before the access was forwarded?</p>
@@ -82,7 +92,7 @@ export default function DigitalEvidence({ question, progress, submit }: PuzzlePr
               <strong>{record.time} · Node {record.node}</strong> {record.event}
             </li>)}
           </ul>
-          {choice('node', 'Breach origin', options(records.trace.map(record => record.node)))}
+          <Choice name="node" label="Breach origin" choices={options(records.trace.map(record => record.node))} />
         </>}
       </fieldset>
       <button className="primary" disabled={busy || progress.status !== 'active'}>{busy ? 'Filing…' : 'File response'}</button>

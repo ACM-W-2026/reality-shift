@@ -87,7 +87,7 @@ export default function Connections({ question, progress, submit }: PuzzleProps)
                 if (available.includes(tile)) return available.filter(item => item !== tile)
                 return available.length < 4 ? [...available, tile] : available
               })
-            }}>{tile}</button>
+            }}><span aria-hidden="true" className="r2-tile-check">{visible.includes(tile) ? "✓" : ""}</span>{tile}</button>
         ))}
       </div>
       <div className="r2-actions">

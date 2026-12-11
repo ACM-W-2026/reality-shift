@@ -28,6 +28,7 @@ class Step:
     id: str
     state: JSONObject = field(default_factory=dict)
     duration_seconds: int | None = None
+    keep_deadline: bool = False
 
 
 @dataclass(frozen=True)

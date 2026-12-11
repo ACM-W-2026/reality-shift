@@ -55,6 +55,9 @@ class Wordle:
         ):
             raise ValueError("Wordle requires a starting clue")
 
+    def recover_state(self, context, fallback, *, timed_out):
+        return {**fallback, "codeword": codeword(context.private["answer"])}
+
     def start(self, context: Context):
         return Step("guess", {"guesses": []})
 
