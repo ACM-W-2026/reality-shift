@@ -192,7 +192,7 @@ export default function LiveWorkspace({
       {panel && (
         <Dialog title={panel === 'hints' ? 'Request a hint' : 'Emergency assistance protocol'} onClose={close}>
           <p>{panel === 'hints' ? 'Any hint cost is determined by the event policy.'
-            : 'Assistance provides a recovery path and may affect your score.'}</p>
+            : 'Assistance ends this puzzle and lets you continue. You give up any points you haven’t earned for this puzzle. Any deduction from points you already earned follows the event rules.'}</p>
           {panel === 'hints' && question?.revealed_hints?.map((hint, index) => <p key={index}>{hint}</p>)}
           {message && !question?.revealed_hints?.includes(message) && <p role="status">{message}</p>}
           {error && <p role="alert">{error}</p>}
