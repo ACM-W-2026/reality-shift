@@ -96,6 +96,16 @@ export default function LiveWorkspace({
       </>}
       <p>MARVEL / {state.score.marvel} · CS / {state.score.computer_science}</p>
       {state.decisions.map(record => <p key={record.round_id}>{decisions[record.choice]}</p>)}
+      <section aria-labelledby="post-investigation-feedback">
+        <h2 id="post-investigation-feedback">Give feedback</h2>
+        <p><a href="https://forms.gle/xyBjRdriFMnRXxrT8" target="_blank" rel="noopener noreferrer">
+          Open the feedback form (opens in a new tab)
+        </a></p>
+      </section>
+      <section aria-labelledby="website-credits">
+        <h2 id="website-credits">Website credits</h2>
+        <p>Aakash · Isha · Naren · Aadhithya · Hemnath</p>
+      </section>
       <p role="alert">{error}</p>
     </Results>
   }
