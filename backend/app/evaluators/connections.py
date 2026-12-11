@@ -49,6 +49,8 @@ def remaining(context: Context) -> list[Group]:
 
 
 class Connections:
+    counts_mistakes = True
+
     def validate_content(self, public: JSONObject, private: JSONObject) -> None:
         tiles = Tiles.validate_python(public.get("tiles"))
         categories = groups(private)
