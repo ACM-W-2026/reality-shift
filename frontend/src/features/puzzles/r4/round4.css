@@ -1,15 +1,70 @@
-.r4-network { display: grid; gap: 1rem; }
-.r4-network fieldset { display: grid; gap: 1rem; border: 1px solid currentColor; padding: 1rem; }
-.r4-edges { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem; }
-.r4-edges label { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.r4-network fieldset { min-width: 0; }
-.r4-edges { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
-.r4-edges label { justify-content: flex-start; flex-wrap: wrap; gap: .4rem .75rem; padding: .65rem; border: 1px solid #ffffff36; }
-.r4-edges small { display: block; margin-top: .2rem; }
-.r4-distance-table { overflow-x: auto; max-width: 100%; }
-.r4-distance-table table { width: 100%; border-collapse: collapse; }
-.r4-distance-table th, .r4-distance-table td { padding: .45rem; text-align: left; border-bottom: 1px solid #ffffff36; }
-.r4-distance-table input { width: 6rem; }
-.digital-records { display: grid; gap: .5rem; padding: 0; list-style: none; }
-.digital-records li { padding: .65rem; border: 1px solid #ffffff36; overflow-wrap: anywhere; }
-.digital-records p { margin: .25rem 0 0; }
+.r4-network, .r4-network form, .r4-field {
+  display: grid;
+  gap: .75rem;
+  min-width: 0;
+}
+
+.r4-network h2, .r4-network p { margin: 0; }
+.r4-network form > button { justify-self: start; }
+.r4-network fieldset {
+  display: grid;
+  gap: .85rem;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--edge, #ffffff45);
+  padding: clamp(.6rem, 2vw, 1rem);
+}
+.r4-network legend { font-weight: 700; padding: 0 .35rem; }
+.r4-field { gap: .35rem; max-width: 34rem; }
+.r4-network :is(select, input:not([type="checkbox"])) {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .4rem;
+  background: #101820;
+  color: #f1f5fa;
+  border: 1px solid #778491;
+  font: inherit;
+}
+.r4-network :is(button, input, select, summary):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.r4-network summary { cursor: pointer; }
+.r4-network :is(p, dd, summary, code, strong) { overflow-wrap: anywhere; }
+.r4-edges, .digital-records {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: .75rem;
+  align-items: start;
+}
+.r4-card, .digital-records li {
+  min-width: 0;
+  padding: .75rem;
+  border: 1px solid #ffffff45;
+  background: #121b24;
+}
+.r4-handshakes { margin: .65rem 0; }
+.r4-handshakes div { display: grid; grid-template-columns: 3.25rem 1fr; gap: .5rem; }
+.r4-handshakes dd, .r4-record-fields dd { min-width: 0; margin: 0; }
+.r4-options { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+.r4-options button { flex: 1 1 auto; min-height: 2.75rem; }
+.r4-network .r4-options button[aria-pressed="true"],
+.r4-card:has(input:checked) { border-color: #ffd488; background: #41311d; color: #fff4cf; }
+.r4-network .r4-options button[data-choice="genuine"][aria-pressed="true"] { border-color: #9bf4c6; background: #143c2e; color: #cbffe1; }
+.r4-network .r4-options button[data-choice="rejected"][aria-pressed="true"] { border-color: #ffaaaa; background: #50252b; color: #ffe2e6; }
+.r4-distance-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.r4-distance-table th, .r4-distance-table td { padding: .35rem; text-align: left; border-bottom: 1px solid #ffffff36; }
+.r4-distance-table th { overflow-wrap: anywhere; }
+.r4-distance-table th:first-child { width: 3rem; }
+.r4-current { background: #ffffff0e; }
+.r4-graph { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); list-style: none; gap: .4rem; padding: 0; margin: .65rem 0 0; }
+.r4-graph li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem; padding: .35rem .5rem; border: 1px solid #ffffff36; }
+.digital-records { list-style: none; padding: 0; margin: 0; }
+.digital-records p { margin-top: .35rem; }
+
+.r4-record-select { display: flex; gap: .5rem; align-items: center; min-height: 2.75rem; font-weight: 700; }
+.r4-record-select input { width: 1.2rem; height: 1.2rem; accent-color: #ffd488; flex: none; }
+.r4-record-fields { margin: .45rem 0 0; display: grid; gap: .5rem; }
+.r4-record-fields dt { color: #c4cedb; font-size: .85rem; }
+.r4-record-list { padding-left: 1.2rem; margin: .25rem 0; }
+.r4-record-list li + li { margin-top: .4rem; }
+.r4-record-scroll { max-block-size: 18rem; overflow: auto; scrollbar-gutter: stable; }
+.digital-selected { color: #e4ecf5; }

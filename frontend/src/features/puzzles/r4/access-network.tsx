@@ -5,7 +5,9 @@ import './round4.css'
 
 type Edge = { from: string; to: string; weight: number }
 type Verification = { origin_log: string; destination_log: string }
-type Payload = { verification?: Verification[]; candidates: Edge[]; origin_marker: string | null; presentation: string }
+type Classification = 'genuine' | 'rejected'
+type Filing = { source: string; classifications: (Classification | null)[] }
+type Payload = { last_filing?: Filing | null; verification?: Verification[]; candidates: Edge[]; origin_marker: string | null; presentation: string }
 
 function validPayload(value: unknown): value is Payload {
   if (!value || typeof value !== 'object') return false
@@ -15,23 +17,36 @@ function validPayload(value: unknown): value is Payload {
       if (!edge || typeof edge !== 'object') return false
       const item = edge as Record<string, unknown>
       return typeof item.from === 'string' && typeof item.to === 'string' && typeof item.weight === 'number'
-    }) && (data.verification === undefined || (
+    }) && (data.last_filing === undefined || data.last_filing === null || (
+      typeof data.last_filing === 'object' && 'source' in data.last_filing &&
+      typeof data.last_filing.source === 'string' && 'classifications' in data.last_filing &&
+      Array.isArray(data.last_filing.classifications) && data.last_filing.classifications.length === data.candidates.length &&
+      data.last_filing.classifications.every(value => value === null || value === 'genuine' || value === 'rejected')
+    )) && (data.verification === undefined || (
       Array.isArray(data.verification) && data.verification.length === data.candidates.length &&
       data.verification.every(record => record && typeof record.origin_log === 'string' && typeof record.destination_log === 'string')
     )) && (typeof data.origin_marker === 'string' || data.origin_marker === null) && typeof data.presentation === 'string'
 }
 
 export default function AccessNetwork({ question, progress, submit }: PuzzleProps) {
-  const [classifications, setClassifications] = useState<Record<number, string>>({})
-  const [source, setSource] = useState('')
+  const data: unknown = question.payload
+  const prior = validPayload(data) ? data.last_filing : undefined
+  const [classifications, setClassifications] = useState<Record<number, Classification>>(() =>
+    Object.fromEntries(prior?.classifications.flatMap((value, index) => value ? [[index, value]] : []) ?? []))
+  const [source, setSource] = useState(prior?.source ?? '')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
-  const data: unknown = question.payload
   if (!validPayload(data)) return <p role="alert">Network records are unavailable.</p>
+
+  const ready = Object.keys(classifications).length === data.candidates.length && !!source
+  const active = progress.status === 'active'
+  const remaining = progress.attempts_remaining
+  const previousMessage = progress.status === 'exhausted' ? 'Request assistance to restore the network and continue.'
+    : prior ? 'The last filing did not match the records. Review your selections and file once more.' : ''
 
   async function file(event: FormEvent) {
     event.preventDefault()
-    if (!validPayload(data) || busy) return
+    if (!validPayload(data) || busy || !ready || !active) return
     setBusy(true)
     try {
       const result = await submit({
@@ -53,20 +68,28 @@ export default function AccessNetwork({ question, progress, submit }: PuzzleProp
       {data.verification && <p>Mark a connection genuine when both endpoints recorded the same handshake ID. Reject it when the IDs differ.</p>}
       <fieldset disabled={busy || progress.status !== 'active'}>
         <legend>Classify each weighted connection</legend>
-        <div className="r4-edges">{data.candidates.map((edge, index) => <label key={`${edge.from}-${edge.to}`}>
-          <span><strong>{edge.from} — {edge.to}</strong> · Weight {edge.weight}
-            {data.verification && <small>{edge.from} log: {data.verification[index].origin_log} · {edge.to} log: {data.verification[index].destination_log}</small>}</span>
-          <select required aria-label={`Connection ${edge.from} to ${edge.to}`} value={classifications[index] ?? ''}
-            onChange={event => setClassifications({ ...classifications, [index]: event.target.value })}>
-            <option value="">Choose</option><option value="genuine">Genuine</option><option value="rejected">Reject</option>
-          </select>
-        </label>)}</div>
-        <label>Breach origin <select required value={source} onChange={event => setSource(event.target.value)}>
+        {remaining != null && <p>{remaining} {remaining === 1 ? 'filing' : 'filings'} remaining</p>}
+        <div className="r4-edges">{data.candidates.map((edge, index) => <article className="r4-card" key={`${edge.from}-${edge.to}`}>
+          <strong>{edge.from} — {edge.to} · Weight {edge.weight}</strong>
+          {data.verification && <dl className="r4-handshakes">
+            <div><dt>{edge.from} log</dt><dd><code>{data.verification[index].origin_log}</code></dd></div>
+            <div><dt>{edge.to} log</dt><dd><code>{data.verification[index].destination_log}</code></dd></div>
+          </dl>}
+          <div className="r4-options" role="group" aria-label={`Connection ${edge.from} to ${edge.to}`}>
+            {(['genuine', 'rejected'] as const).map(value => <button key={value} type="button"
+              data-choice={value} aria-pressed={classifications[index] === value}
+              onClick={() => setClassifications(current => ({ ...current, [index]: value }))}>
+              {classifications[index] === value && <span aria-hidden="true">✓ </span>}
+              {value === 'genuine' ? 'Genuine' : 'Reject'}
+            </button>)}
+          </div>
+        </article>)}</div>
+        <label className="r4-field">Breach origin <select required value={source} onChange={event => setSource(event.target.value)}>
           <option value="">Choose a node</option>{'ABCDEF'.split('').map(node => <option key={node}>{node}</option>)}
         </select></label>
       </fieldset>
-      <button className="primary" disabled={busy || progress.status !== 'active'}>File network</button>
+      <button className="primary" disabled={busy || !active || !ready}>File network</button>
     </form>
-    <p role="status">{message}</p>
+    <p role="status">{message || previousMessage}</p>
   </section>
 }

@@ -224,7 +224,7 @@ class Investigation:
             progress=[self.public_progress(self.progress[p]) for p in PUZZLES],
             evidence=[
                 game.Evidence(
-                    **self.content.manifest.evidence[e.evidence_id].model_dump(),
+                    **self.evidence_details(e.evidence_id),
                     evidence_id=e.evidence_id,
                     recovered_at=e.recovered_at,
                 )
@@ -248,8 +248,26 @@ class Investigation:
             ),
         )
 
+    def evidence_details(self, evidence_id):
+        entry = self.content.manifest.evidence[evidence_id].model_dump()
+        if evidence_id == "access-codeword":
+            wordle = self.progress["wordle"]
+            if wordle.status in {"solved", "assisted", "timed_out"}:
+                codeword = wordle.step_state.get("codeword")
+                if codeword:
+                    entry["summary"] = f"Recovered access codeword: {codeword}"
+        return entry
+
+    def attempt_limit(self, puzzle_id):
+        evaluator = self.pack.evaluators[puzzle_id]
+        if getattr(evaluator, "counts_mistakes", False):
+            return None
+        return getattr(
+            evaluator, "filing_limit", self.policy.puzzles[puzzle_id].attempt_limit
+        )
+
     def public_progress(self, row):
-        cap = self.policy.puzzles[row.puzzle_id].attempt_limit
+        cap = self.attempt_limit(row.puzzle_id)
         return game.PuzzleProgress(
             puzzle_id=row.puzzle_id,
             status=row.status,
@@ -291,11 +309,12 @@ class Investigation:
             raise ValueError("Evaluator returned an invalid duration")
         row.step_id = step.id
         row.step_state = step.state
-        row.step_deadline = (
-            self.now + timedelta(seconds=step.duration_seconds)
-            if step.duration_seconds is not None
-            else None
-        )
+        if not step.keep_deadline:
+            row.step_deadline = (
+                self.now + timedelta(seconds=step.duration_seconds)
+                if step.duration_seconds is not None
+                else None
+            )
 
     def start(self, puzzle_id):
         if self.event.opened_at is None:
@@ -442,11 +461,7 @@ class Investigation:
         record_referral(self, row, body, evaluator, result)
         row.attempts += 1
         unlocked = self.apply_evaluation(row, result)
-        limit = (
-            None
-            if getattr(evaluator, "counts_mistakes", False)
-            else self.policy.puzzles[puzzle_id].attempt_limit
-        )
+        limit = self.attempt_limit(puzzle_id)
         exhausted = getattr(evaluator, "is_exhausted", None)
         if (
             not result.solved
@@ -561,7 +576,10 @@ class Investigation:
             )
         )
         self.advance(row, kind)
-        return {"text": handoff.recovery_text, "points_delta": delta}
+        text = handoff.recovery_text
+        if puzzle == "wordle" and "access-codeword" in self.evidence:
+            text = f"{text} {self.evidence_details('access-codeword')['summary']}"
+        return {"text": text, "points_delta": delta}
 
     def assist(self, puzzle_id):
         row = self.require_current(puzzle_id, {"active", "exhausted"})

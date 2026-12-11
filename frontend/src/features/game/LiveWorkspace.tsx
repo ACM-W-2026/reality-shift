@@ -126,6 +126,9 @@ export default function LiveWorkspace({
     return <RoundIntro round={round} onNext={() => setSeen(previous => [...previous, round.id])} />
   }
 
+  const wordleTimeout = round.id === 'r1' && state.progress.some(item => item.puzzle_id === 'wordle' && item.status === 'timed_out')
+    ? state.evidence.find(entry => entry.evidence_id === 'access-codeword')
+    : undefined
   const step = question?.timer
   const roundTimer = state.round_timer
   const useStep = !!step?.deadline_at && roundTimer?.status !== 'paused'
@@ -138,6 +141,7 @@ export default function LiveWorkspace({
       status={state.progress.map(item => ({ id: item.puzzle_id, status: item.status, points: item.points }))}
       error={!panel ? error : undefined} busy={busy} onExit={exit}
       onDownload={id => void run(() => download(id))}>
+      {wordleTimeout && <p role="status">Wordle timed out. {wordleTimeout.summary}</p>}
       {perspective && <p>{perspectives[perspective.choice]}</p>}
       {decision ? (
         <div className="decision">
