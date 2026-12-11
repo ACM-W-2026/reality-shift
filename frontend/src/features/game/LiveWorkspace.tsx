@@ -167,7 +167,8 @@ export default function LiveWorkspace({
       ) : question ? (
         <>
           <PuzzleHeading eyebrow={`PUZZLE / ${question.puzzle_id.toUpperCase()}`}
-            title={round.puzzles.find(([id]) => id === question.puzzle_id)?.[1] ?? question.puzzle_id}>
+            title={question.step_id.startsWith('digital-') ? 'Digital Evidence Investigation'
+              : round.puzzles.find(([id]) => id === question.puzzle_id)?.[1] ?? question.puzzle_id}>
             {question.instructions}
           </PuzzleHeading>
           <div className="workspace-actions">

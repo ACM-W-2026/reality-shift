@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field, StringConstraints
 
 from app.engine.evaluator import Evaluation, Projection, Step
+from app.evaluators import digital_evidence
 from app.evaluators.forensic_localization import decode_mask, evaluate_regions
 from app.schemas.game import Input
 
@@ -64,6 +65,8 @@ class ImageForensics:
         self.handoffs = {}
 
     def validate_content(self, public, private):
+        if "digital_evidence" in public:
+            digital_evidence.validate(public["digital_evidence"], private)
         if tuple(public["stage_order"]) != STAGES:
             raise ValueError("Unexpected forensic stage order")
         if public["asset_evidence_ids"] != {
@@ -82,6 +85,13 @@ class ImageForensics:
         self.handoffs[set_id] = content.manifest.puzzles[
             "image-forensics"
         ].recovery_state
+        if "digital_evidence" in public:
+            if (
+                private["digital_evidence"]["origin"]
+                != self.handoffs[set_id]["origin_node_id"]
+            ):
+                raise ValueError("Digital evidence origin does not match the handoff")
+            return
         for gate, records in (
             ("lab-controls", public["calibration_samples"]),
             ("lab-views", public["images"]),
@@ -137,9 +147,13 @@ class ImageForensics:
         }.get(step_id, ())
 
     def start(self, context):
+        if "digital_evidence" in context.public:
+            return Step(digital_evidence.STEPS[0])
         return Step(STAGES[0])
 
     def project(self, context, step_id):
+        if step_id in digital_evidence.STEPS:
+            return digital_evidence.project(context, step_id)
         public = context.public
         payload = {
             "presentation": "quarantine" if "isolate" in context.history else "unified",
@@ -166,6 +180,8 @@ class ImageForensics:
         return Projection(public["instructions"], payload)
 
     def answer_model(self, step_id):
+        if step_id in digital_evidence.ANSWERS:
+            return digital_evidence.ANSWERS[step_id]
         return dict(
             zip(STAGES, (Calibration, Comparison, Provenance, Restore), strict=True)
         )[step_id]
@@ -183,6 +199,13 @@ class ImageForensics:
         }
 
     def evaluate(self, context, step_id, answer):
+        if step_id in digital_evidence.STEPS:
+            return digital_evidence.evaluate(
+                context,
+                step_id,
+                answer,
+                self.handoff(context, self.handoffs[context.set_id]),
+            )
         private = context.private
         state = dict(context.step_state)
         credit = {}
