@@ -44,6 +44,7 @@ class Reconstruction(Input):
 
 class AccessNetwork:
     preserve_recovery_credit = True
+    filing_limit = 2
 
     def validate_content(self, public, private):
         candidates = parse_edges(public["candidates"])
@@ -68,10 +69,14 @@ class AccessNetwork:
                 )
 
     def recover_state(self, context, fallback, *, timed_out):
-        for key in ("selected_source", "filed"):
-            if key in context.step_state:
-                fallback[key] = context.step_state[key]
-        return fallback
+        return {
+            **fallback,
+            "selected_source": context.private["source"],
+            "edges": [
+                edge.model_dump(by_alias=True)
+                for edge in parse_edges(context.private["genuine"])
+            ],
+        }
 
     def start(self, context: Context):
         return Step("reconstruction")
@@ -80,6 +85,7 @@ class AccessNetwork:
         return Projection(
             "Identify the nine genuine connections and reject the three misleading connections. Use the recovered breach-origin marker to select the source.",
             {
+                "last_filing": context.step_state.get("last_filing"),
                 "candidates": [
                     e.model_dump(by_alias=True)
                     for e in parse_edges(context.public["candidates"])
@@ -105,7 +111,12 @@ class AccessNetwork:
         return Reconstruction
 
     def is_exhausted(self, context: Context):
-        return bool(context.step_state.get("filed"))
+        return self.filings_used(context) >= self.filing_limit
+
+    def filings_used(self, context):
+        return context.step_state.get(
+            "filings", int(bool(context.step_state.get("filed")))
+        )
 
     def evaluate(self, context: Context, step_id: str, answer: Reconstruction):
         candidates = parse_edges(context.public["candidates"])
@@ -121,7 +132,8 @@ class AccessNetwork:
             components["decoy-edges"] = 1
         if answer.source == context.private["source"]:
             components["breach-origin"] = 1
-        state = {"filed": True, "selected_source": answer.source}
+        filings = self.filings_used(context) + 1
+        state = {"filed": True, "filings": filings, "selected_source": answer.source}
         if len(components) == 3:
             state["edges"] = [e.model_dump(by_alias=True) for e in genuine]
             return Evaluation(
@@ -129,6 +141,25 @@ class AccessNetwork:
                 {"message": "Network reconstruction filed."},
                 components,
                 solved=True,
+                state=state,
+            )
+        state["last_filing"] = {
+            "source": answer.source,
+            "classifications": [
+                "genuine"
+                if key(edge) in selected and key(edge) not in rejected
+                else "rejected"
+                if key(edge) in rejected and key(edge) not in selected
+                else None
+                for edge in candidates
+            ],
+        }
+        if filings < self.filing_limit:
+            return Evaluation(
+                "fail",
+                {
+                    "message": "The filing did not match the records. Review your selections and file once more."
+                },
                 state=state,
             )
         return Evaluation(

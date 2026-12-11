@@ -362,10 +362,10 @@ export async function solveAccessNetwork(page: Page, setId: SetId): Promise<void
   await expect(section).toBeVisible()
 
   for (const edge of fixture.genuine) {
-    await section.getByLabel(`Connection ${edge.from} to ${edge.to}`).selectOption('genuine')
+    await section.getByRole('group', { name: `Connection ${edge.from} to ${edge.to}` }).getByRole('button', { name: 'Genuine' }).click()
   }
   for (const edge of fixture.rejected) {
-    await section.getByLabel(`Connection ${edge.from} to ${edge.to}`).selectOption('rejected')
+    await section.getByRole('group', { name: `Connection ${edge.from} to ${edge.to}` }).getByRole('button', { name: 'Reject' }).click()
   }
   await section.getByLabel('Breach origin').selectOption(fixture.source)
   await section.getByRole('button', { name: 'File network' }).click()
@@ -388,35 +388,36 @@ export async function solveDijkstra(page: Page, setId: SetId): Promise<void> {
   const fixture = SET_FIXTURES[setId].dijkstra
   const section = page.getByRole('region', { name: 'Dijkstra calculation' })
   await expect(section).toBeVisible()
-  const legend = section.locator('form fieldset legend')
+  const stage = section.locator('form fieldset[data-step]')
+  const submit = section.locator('form > button[type=submit], form > button:not([type])')
 
   // Step 1: initialize
-  await expect(legend).toHaveText('initialize')
+  await expect(stage).toHaveAttribute('data-step', 'initialize')
   await fillDijkstraTable(
     page,
     { A: 0, B: null, C: null, D: null, E: null, F: null },
     { A: null, B: null, C: null, D: null, E: null, F: null },
   )
-  await section.getByRole('button', { name: 'Submit step' }).click()
-  await expect(legend).not.toHaveText('initialize')
+  await submit.click()
+  await expect(stage).not.toHaveAttribute('data-step', 'initialize')
 
   // Steps 2+: settlements and relaxation checkpoints
   let settleIdx = 0
   while (true) {
-    const stepName = (await legend.innerText()).trim()
+    const stepName = await stage.getAttribute('data-step') ?? ''
     if (stepName === 'final-route') break
     if (stepName.startsWith('settle-')) {
       const targetNode = fixture.settlementOrder[settleIdx]!
       await section.getByLabel('Next node').selectOption(targetNode)
       settleIdx += 1
-      await section.getByRole('button', { name: 'Submit step' }).click()
-      await expect(legend).not.toHaveText(stepName)
+      await submit.click()
+      await expect(stage).not.toHaveAttribute('data-step', stepName)
     } else if (stepName.startsWith('relaxation-')) {
       const expected = fixture.relaxationSteps[stepName]
       if (!expected) throw new Error(`Missing Dijkstra relaxation fixture for ${stepName}`)
       await fillDijkstraTable(page, expected.distances, expected.predecessors)
-      await section.getByRole('button', { name: 'Submit step' }).click()
-      await expect(legend).not.toHaveText(stepName)
+      await submit.click()
+      await expect(stage).not.toHaveAttribute('data-step', stepName)
     } else {
       throw new Error(`Unexpected Dijkstra step: ${stepName}`)
     }
@@ -428,7 +429,7 @@ export async function solveDijkstra(page: Page, setId: SetId): Promise<void> {
   }
   await section.getByLabel('Route (nodes separated by spaces)').fill(fixture.route.join(' '))
   await section.getByLabel('Total cost').fill(String(fixture.cost))
-  await section.getByRole('button', { name: 'Submit step' }).click()
+  await submit.click()
   await expect(section).toBeHidden()
 }
 
@@ -438,15 +439,15 @@ export async function solveEvidenceSeal(page: Page, setId: SetId): Promise<void>
   await expect(board).toBeVisible()
 
   // Step 1: evidence-selection
-  await expect(board.locator('legend')).toHaveText('Select evidence')
+  await expect(board.locator('legend')).toHaveText('Select five evidence records')
   for (const title of fixture.evidenceSeal.validCardTitles) {
     const card = board.locator('article', { has: page.locator('summary', { hasText: title }) })
-    await card.getByLabel('Select record').check()
+    await card.getByRole('checkbox', { name: `Select ${title}` }).check()
   }
   await board.getByRole('button', { name: 'Record finding' }).click()
 
   // Step 2: accusation
-  await expect(board.locator('legend')).toHaveText('Accusation')
+  await expect(board.locator('legend')).toHaveText('Who controlled the account at the time of the modification?')
   await board.getByLabel('Responsible individual').fill(fixture.evidenceSeal.culprit)
   await board.getByRole('button', { name: 'Record finding' }).click()
 

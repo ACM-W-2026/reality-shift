@@ -254,10 +254,10 @@ test.describe('Round 3 and Round 4 gameplay, reviews, assets, recovery, and fina
 
     await startCurrentPuzzle(page)
     const section = page.getByRole('region', { name: 'Dijkstra calculation' })
-    await expect(section.locator('form fieldset legend')).toHaveText('initialize')
+    await expect(section.locator('form fieldset legend')).toHaveText('Initialize distances')
     // Make 3 wrong initialize attempts (A distance left blank) -> exhausts Dijkstra (3/3 mistakes)
     for (let attempt = 1; attempt <= 3; attempt++) {
-      await section.getByRole('button', { name: 'Submit step' }).click()
+      await section.getByRole('button', { name: 'Initialize distances' }).click()
       await expect(section.getByText(`Mistakes ${attempt}/3`)).toBeVisible()
     }
     await requestAssistance(page)

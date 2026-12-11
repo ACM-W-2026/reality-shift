@@ -104,6 +104,20 @@ test.describe('Round 1 and Round 2 gameplay, hints, score updates, and recovery'
     await startCurrentPuzzle(page)
     await assertHealthyLayout(page, 'r2-connections')
 
+    const tiles = page.getByRole('group', { name: 'Archive tiles' })
+    const tile = tiles.getByRole('button').first()
+    await tile.click()
+    await expect(tile).toHaveAttribute('aria-pressed', 'true')
+    await expect(tile.getByText('✓')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Submit group (1/4)' })).toBeDisabled()
+    await tile.press('Space')
+    await expect(tile).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByRole('button', { name: 'Submit group (0/4)' })).toBeDisabled()
+    await tile.press('Enter')
+    await expect(tile).toHaveAttribute('aria-pressed', 'true')
+    await tile.click()
+    await expect(tile).toHaveAttribute('aria-pressed', 'false')
+
     // Make one-away mistake + solve 1st sector + buy 2 hints (immediate -1 score each)
     const groups = fixture.connections.groups
     await selectConnectionsTiles(page, [...groups[0]!.tiles.slice(0, 3), groups[1]!.tiles[0]!])
