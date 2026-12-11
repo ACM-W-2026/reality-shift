@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import type { PuzzleProps } from '../registry'
+import DigitalEvidence from './digital-evidence'
 import './forensics.css'
 
 const names = { original: 'Original', ela: 'ELA', noise_residual: 'Noise residual', fft: 'FFT' }
@@ -47,7 +48,7 @@ function useAsset(id: string | undefined, fetchAsset: PuzzleProps['fetchAsset'])
   return { result: result?.id === id ? result : undefined, retry: () => setRetry(n => n + 1) }
 }
 
-export default function ImageForensics({ question, progress, submit, fetchAsset }: PuzzleProps) {
+function ImageForensics({ question, progress, submit, fetchAsset }: PuzzleProps) {
   const payload = question.payload
   const stage = question.step_id
   const isCalibration = stage === 'calibration'
@@ -181,4 +182,9 @@ export default function ImageForensics({ question, progress, submit, fetchAsset 
       onClick={() => void send()}>{stage === 'restore-panel' ? 'Restore breach-origin marker' : 'File findings'}</button>
     {error && <p role="alert">{error}</p>}
   </section>
+}
+
+
+export default function ForensicsPuzzle(props: PuzzleProps) {
+  return props.question.step_id.startsWith('digital-') ? <DigitalEvidence {...props} /> : <ImageForensics {...props} />
 }

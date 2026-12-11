@@ -4,7 +4,8 @@ import type { PuzzleProps } from '../registry'
 import './round4.css'
 
 type Edge = { from: string; to: string; weight: number }
-type Payload = { candidates: Edge[]; origin_marker: string | null; presentation: string }
+type Verification = { origin_log: string; destination_log: string }
+type Payload = { verification?: Verification[]; candidates: Edge[]; origin_marker: string | null; presentation: string }
 
 function validPayload(value: unknown): value is Payload {
   if (!value || typeof value !== 'object') return false
@@ -14,7 +15,10 @@ function validPayload(value: unknown): value is Payload {
       if (!edge || typeof edge !== 'object') return false
       const item = edge as Record<string, unknown>
       return typeof item.from === 'string' && typeof item.to === 'string' && typeof item.weight === 'number'
-    }) && (typeof data.origin_marker === 'string' || data.origin_marker === null) && typeof data.presentation === 'string'
+    }) && (data.verification === undefined || (
+      Array.isArray(data.verification) && data.verification.length === data.candidates.length &&
+      data.verification.every(record => record && typeof record.origin_log === 'string' && typeof record.destination_log === 'string')
+    )) && (typeof data.origin_marker === 'string' || data.origin_marker === null) && typeof data.presentation === 'string'
 }
 
 export default function AccessNetwork({ question, progress, submit }: PuzzleProps) {
@@ -46,10 +50,12 @@ export default function AccessNetwork({ question, progress, submit }: PuzzleProp
     <header><h2>Access network</h2><p>Reconstruct the network and identify the breach origin.</p></header>
     {data.origin_marker && <p>Recovered breach-origin marker: <strong>{data.origin_marker}</strong></p>}
     <form onSubmit={event => void file(event)}>
+      {data.verification && <p>Mark a connection genuine when both endpoints recorded the same handshake ID. Reject it when the IDs differ.</p>}
       <fieldset disabled={busy || progress.status !== 'active'}>
         <legend>Classify each weighted connection</legend>
         <div className="r4-edges">{data.candidates.map((edge, index) => <label key={`${edge.from}-${edge.to}`}>
-          <span>{edge.from} — {edge.to} <strong>{edge.weight}</strong></span>
+          <span><strong>{edge.from} — {edge.to}</strong> · Weight {edge.weight}
+            {data.verification && <small>{edge.from} log: {data.verification[index].origin_log} · {edge.to} log: {data.verification[index].destination_log}</small>}</span>
           <select required aria-label={`Connection ${edge.from} to ${edge.to}`} value={classifications[index] ?? ''}
             onChange={event => setClassifications({ ...classifications, [index]: event.target.value })}>
             <option value="">Choose</option><option value="genuine">Genuine</option><option value="rejected">Reject</option>

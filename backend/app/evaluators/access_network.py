@@ -31,6 +31,11 @@ def parse_edges(values):
     return edges
 
 
+class Verification(Input):
+    origin_log: Annotated[str, Field(min_length=1, max_length=40)]
+    destination_log: Annotated[str, Field(min_length=1, max_length=40)]
+
+
 class Reconstruction(Input):
     genuine: Annotated[list[Edge], Field(max_length=12)]
     rejected: Annotated[list[Edge], Field(max_length=12)]
@@ -49,6 +54,18 @@ class AccessNetwork:
             raise ValueError("Genuine weighted edges must be candidates")
         if private["source"] not in "ABCDEF" or len(private["source"]) != 1:
             raise ValueError("Invalid source")
+        if "verification" in public:
+            logs = [
+                Verification.model_validate(record) for record in public["verification"]
+            ]
+            if len(logs) != len(candidates) or {
+                key(edge)
+                for edge, log in zip(candidates, logs, strict=True)
+                if log.origin_log == log.destination_log
+            } != {key(edge) for edge in genuine}:
+                raise ValueError(
+                    "Network verification records do not establish the genuine edges"
+                )
 
     def recover_state(self, context, fallback, *, timed_out):
         for key in ("selected_source", "filed"):
@@ -67,6 +84,16 @@ class AccessNetwork:
                     e.model_dump(by_alias=True)
                     for e in parse_edges(context.public["candidates"])
                 ],
+                **(
+                    {
+                        "verification": [
+                            Verification.model_validate(log).model_dump()
+                            for log in context.public["verification"]
+                        ]
+                    }
+                    if "verification" in context.public
+                    else {}
+                ),
                 "origin_marker": context.prior_states.get("image-forensics", {}).get(
                     "origin_node_id"
                 ),

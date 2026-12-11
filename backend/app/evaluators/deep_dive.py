@@ -40,7 +40,9 @@ class DeepDive:
         question = PublicBank.model_validate(context.public).questions[0]
         if question.question_id != f"{context.set_id}1":
             raise ValueError("Deep Dive set mismatch")
-        return Step("question-1", {"depth": 0, "used": []}, 20)
+        return Step(
+            "question-1", {"depth": 0, "used": []}, question.response_window_seconds
+        )
 
     def hint_unlocked(self, context, index):
         return False
@@ -119,7 +121,13 @@ class DeepDive:
         return Evaluation(
             "pass",
             feedback,
-            next_step=Step(f"question-{index + 1}", state, 20),
+            next_step=Step(
+                f"question-{index + 1}",
+                state,
+                PublicBank.model_validate(context.public)
+                .questions[index]
+                .response_window_seconds,
+            ),
             review=referral,
         )
 

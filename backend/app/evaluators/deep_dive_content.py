@@ -19,7 +19,7 @@ class PublicQuestion(BaseModel):
     scope: Nonempty
     eligibility_cutoff: date | None
     cutoff_rule: str | None
-    response_window_seconds: Literal[20]
+    response_window_seconds: Literal[20, 60]
     response_limit: Literal[1]
 
 
