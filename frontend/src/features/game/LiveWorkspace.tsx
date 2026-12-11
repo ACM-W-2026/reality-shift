@@ -104,7 +104,7 @@ export default function LiveWorkspace({
       </section>
       <section aria-labelledby="website-credits">
         <h2 id="website-credits">Website credits</h2>
-        <p>Aakash · Isha · Naren · Aadhithya · Hemnath</p>
+        <p>Aakash · Isha · Naren · Aadhithya · Hemnath · Manaswini</p>
       </section>
       <p role="alert">{error}</p>
     </Results>
