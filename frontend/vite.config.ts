@@ -60,7 +60,7 @@ export default defineConfig(({ command, mode }) => {
         },
       },
     ],
-    publicDir: false,
+    publicDir: 'public-results',
     server: {
       fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/private/**', '**/*.docx'] },
     },
